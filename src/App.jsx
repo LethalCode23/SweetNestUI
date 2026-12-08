@@ -24,6 +24,7 @@ import FeaturesPage from "./pages/FeaturesPage";
 import HotelTypePage from "./pages/HotelTypePage";
 import MyReservationsPage from "./pages/MyReservationsPage";
 import IncomingReservationsPage from "./pages/IncomingReservationsPage";
+import ReservationConfirmationPage from "./pages/ReservationConfirmationPage";
 import { MODULES } from "./constants/modules";
 
 const Layout = () => (
@@ -47,6 +48,15 @@ const router = createBrowserRouter(
         { index: true, element: <HomePage /> },
         { path: "hoteles", element: <HotelSearchPage /> },
         { path: "hoteles/:id", element: <HotelDetailPage /> },
+        {
+          // Confirmación tras reservar (solo exige sesión; el backend valida que la reserva sea del usuario)
+          path: "reservas/:id/confirmacion",
+          element: (
+            <ProtectedRoute>
+              <ReservationConfirmationPage />
+            </ProtectedRoute>
+          ),
+        },
         {
           path: "favoritos",
           element: (

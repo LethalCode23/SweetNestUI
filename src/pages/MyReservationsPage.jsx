@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { XCircle } from "lucide-react";
+import { History, XCircle } from "lucide-react";
 import { getMyReservations, cancelReservation } from "../services/reservationServices/reservationService";
-import { baseColumns, STATUS_OPTIONS } from "../components/Reservations/reservationFormat";
+import { baseColumns, STATUS_OPTIONS, MOMENT_OPTIONS, stayMoment } from "../components/Reservations/reservationFormat";
+import ReservationHistoryDrawer from "../components/Reservations/ReservationHistoryDrawer";
 import { DataTable } from "../components/ui/DataTable/DataTable";
 import { FilterSelect } from "../components/ui/FilterSelect/FilterSelect";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog/ConfirmDialog";
@@ -24,6 +25,8 @@ export default function MyReservationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [statusFilter, setStatusFilter] = useState("");
+  const [momentFilter, setMomentFilter] = useState(""); // "" | upcoming | current | past
+  const [historyOf, setHistoryOf] = useState(null); // reserva cuyo historial está abierto
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,12 +48,15 @@ export default function MyReservationsPage() {
     conflictMessage: "Esta reserva ya no se puede cancelar.",
   });
 
-  const rows = reservations.filter((r) => !statusFilter || r.status === statusFilter);
+  const rows = reservations.filter((r) =>
+    (!statusFilter || r.status === statusFilter) &&
+    (!momentFilter || stayMoment(r) === momentFilter));
 
   return (
     <div className={ui.page}>
       <p className={ui.intro}>
-        Tus reservas en SweetNest. Las pendientes esperan la confirmación del anfitrión.
+        Tu historial de reservas en SweetNest, también las canceladas y las que ya terminaron.
+        Las pendientes esperan la confirmación del anfitrión.
       </p>
 
       <DataTable
@@ -63,20 +69,25 @@ export default function MyReservationsPage() {
         onRetry={load}
         search={{ placeholder: "Buscar por alojamiento", keys: ["hotName", "unitName"] }}
         filters={
-          <FilterSelect label="Filtrar por estado" allLabel="Todos los estados"
-            value={statusFilter} onChange={setStatusFilter} options={STATUS_OPTIONS} />
+          <>
+            <FilterSelect label="Filtrar por fecha" allLabel="Todas las fechas"
+              value={momentFilter} onChange={setMomentFilter} options={MOMENT_OPTIONS} />
+            <FilterSelect label="Filtrar por estado" allLabel="Todos los estados"
+              value={statusFilter} onChange={setStatusFilter} options={STATUS_OPTIONS} />
+          </>
         }
-        filtersActive={Boolean(statusFilter)}
-        onClearFilters={() => setStatusFilter("")}
-        rowActions={canCancel ? (r) => [
+        filtersActive={Boolean(statusFilter || momentFilter)}
+        onClearFilters={() => { setStatusFilter(""); setMomentFilter(""); }}
+        rowActions={(r) => [
+          { label: "Ver historial", icon: History, onClick: setHistoryOf },
           {
             label: "Cancelar reserva",
             icon: XCircle,
             tone: "danger",
             onClick: cancel.request,
-            hidden: !CANCELLABLE.includes(r.status),
+            hidden: !canCancel || !CANCELLABLE.includes(r.status),
           },
-        ] : undefined}
+        ]}
         defaultSort={{ key: "checkIn", dir: "desc" }}
         emptyState={{
           title: "Todavía no tienes reservas",
@@ -92,6 +103,10 @@ export default function MyReservationsPage() {
         loadingLabel="Cancelando…"
         cancelLabel="Volver"
       />
+
+      {historyOf && (
+        <ReservationHistoryDrawer reservation={historyOf} viewer="guest" onClose={() => setHistoryOf(null)} />
+      )}
     </div>
   );
 }

@@ -3,11 +3,21 @@ import { listing } from "../../constants/listingData";
 import styles from "./ListingContent.module.css";
 
 export const ListingContent = ({ hotel }) => {
+  const activeFeatures = (hotel?.features ?? []).filter((fea) => fea.feaEst === "A");
+  const amenities = activeFeatures.length > 0
+    ? activeFeatures.map((fea) => ({ id: fea.feaSec, label: fea.feaName }))
+    : listing.amenities.map((a) => ({ id: a, label: a }));
+
   return (
     <div className={styles.content}>
       {/* About */}
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Sobre este alojamiento</h2>
+      <section id="resumen" className={styles.card} aria-labelledby="hotel-about-title">
+        <div className={styles.cardHead}>
+          <h2 id="hotel-about-title" className={styles.sectionTitle}>
+            Sobre este alojamiento
+          </h2>
+        </div>
+
         {hotel?.description ? (
           <div className={styles.aboutText}>
             <p>{hotel.description}</p>
@@ -32,62 +42,49 @@ export const ListingContent = ({ hotel }) => {
         )}
       </section>
 
-      {/* Categories */}
-      {hotel?.categories?.length > 0 && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Categorías</h2>
-          <div className={styles.categoryList}>
-            {hotel.categories
-              .filter((cat) => cat.catEst === "A")
-              .map((cat) => (
-                <span key={cat.catSec} className={styles.categoryChip}>
-                  {cat.catName}
-                </span>
-              ))}
-          </div>
-        </section>
-      )}
-
       {/* Amenities */}
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>Lo que este alojamiento ofrece</h2>
-        <div className={styles.verifiedBadge}>
-          <BadgeCheck size={14} />
-          Instalaciones y amenidades verificadas por el equipo SweetNest
+      <section id="amenidades" className={styles.card} aria-labelledby="hotel-amenities-title">
+        <div className={styles.cardHead}>
+          <h2 id="hotel-amenities-title" className={styles.sectionTitle}>
+            Lo que este alojamiento ofrece
+          </h2>
+          <span className={styles.verifiedBadge}>
+            <BadgeCheck size={14} aria-hidden="true" />
+            Verificado SweetNest
+          </span>
         </div>
-        {hotel?.features?.length > 0 ? (
-          <ul className={styles.amenitiesList}>
-            {hotel.features
-              .filter((fea) => fea.feaEst === "A")
-              .map((fea) => (
-                <li key={fea.feaSec} className={styles.amenityItem}>
-                  <Check size={20} className={styles.amenityCheck} />
-                  {fea.feaName}
-                </li>
-              ))}
-          </ul>
-        ) : (
-          <ul className={styles.amenitiesList}>
-            {listing.amenities.map((a) => (
-              <li key={a} className={styles.amenityItem}>
-                <Check size={20} className={styles.amenityCheck} />
-                {a}
-              </li>
-            ))}
-          </ul>
-        )}
+
+        <ul className={styles.amenitiesList}>
+          {amenities.map((item) => (
+            <li key={item.id} className={styles.amenityItem}>
+              <span className={styles.amenityIcon} aria-hidden="true">
+                <Check size={14} />
+              </span>
+              <span>{item.label}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Where you sleep */}
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>¿Dónde vas a dormir?</h2>
-        <div className={styles.sleepCard}>
-          <BedDouble size={24} className={styles.bedIcon} />
-          <h3 className={styles.sleepTitle}>Habitación Principal</h3>
-          <p className={styles.sleepDesc}>
-            1 cama Queen size con sábanas de 400 hilos y edredón nórdico
-            hipoalergénico.
-          </p>
+      <section className={styles.card} aria-labelledby="hotel-sleep-title">
+        <div className={styles.cardHead}>
+          <h2 id="hotel-sleep-title" className={styles.sectionTitle}>
+            ¿Dónde vas a dormir?
+          </h2>
+        </div>
+
+        <div className={styles.sleepRow}>
+          <span className={styles.bedBadge} aria-hidden="true">
+            <BedDouble size={20} />
+          </span>
+          <div className={styles.sleepBody}>
+            <h3 className={styles.sleepTitle}>Habitación Principal</h3>
+            <p className={styles.sleepDesc}>
+              1 cama Queen size con sábanas de 400 hilos y edredón nórdico
+              hipoalergénico.
+            </p>
+          </div>
         </div>
       </section>
     </div>

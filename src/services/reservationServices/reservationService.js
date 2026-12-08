@@ -2,12 +2,31 @@ import api from "../api";
 
 // Controlador: ReservationController (ApiResponse → los datos están en .data).
 // El usuario sale del token: nunca se manda en el body.
-// Errores: 409/1011 unidad ocupada · 400/1013 huéspedes > capacidad · 400/1014 rango inválido · 400/1015 fecha pasada.
-export const createReservation = async ({ unitId, checkIn, checkOut, guests }) => {
-  const res = await api.post(`/reservations`, { unitId, checkIn, checkOut, guests });
-  // { resSec, unitId, unitName, hotSec, hotName, checkIn, checkOut, nights, guests,
-  //   pricePerNight, totalPrice, status: "CONFIRMED" | "PENDING", createdAt }
+// Errores: 409/1011 unidad ocupada · 400/1013 huéspedes > capacidad · 400/1014 rango inválido · 400/1015 fecha pasada
+// · 404/1009 unidad no existe · 409/1016 unidad u hotel inactivo · 400/1001 validación (p. ej. comentario > 500).
+// Opcionales: arrivalTime ("HH:mm") y comments (≤ 500); solo se mandan si tienen valor.
+export const createReservation = async ({ unitId, checkIn, checkOut, guests, arrivalTime, comments }) => {
+  const body = { unitId, checkIn, checkOut, guests };
+  if (arrivalTime) body.arrivalTime = arrivalTime;
+  if (comments?.trim()) body.comments = comments.trim();
+  const res = await api.post(`/reservations`, body);
+  // { resSec, unitId, unitName, hotSec, hotName, userEmail, checkIn, checkOut, nights, guests,
+  //   pricePerNight, totalPrice, status: "CONFIRMED" | "PENDING", createdAt, arrivalTime, comments }
   return res.data.data;
+};
+
+// Una reserva (dueño, anfitrión del hotel o admin). 403/1018 si no es suya · 404/1010 si no existe.
+export const getReservationById = async (resSec, { signal } = {}) => {
+  const res = await api.get(`/reservations/${resSec}`, { signal });
+  return res.data.data;
+};
+
+// Bitácora de una reserva (dueño, anfitrión del hotel o admin), del evento más viejo al más nuevo:
+// [{ id, event: CREATED|CONFIRMED|CANCELLED|COMPLETED, status, at, actorRole: GUEST|HOST|ADMIN|SYSTEM, actorName,
+//    hotName, unitName, checkIn, checkOut, guests, totalPrice }]. 403/1018 si no es suya · 404/1010 si no existe.
+export const getReservationHistory = async (resSec, { signal } = {}) => {
+  const res = await api.get(`/reservations/${resSec}/history`, { signal });
+  return res.data.data ?? [];
 };
 
 // Sprint III · Fase 4. Las listas vienen paginadas (Page de Spring dentro de ApiResponse):

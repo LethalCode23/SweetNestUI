@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import "../Footer/FooterComponent.css";
 
 export const FooterComponent = () => {
@@ -35,8 +36,9 @@ export const FooterComponent = () => {
               <li><a href="/">Inicio</a></li>
               <li><a href="/hoteles">Hoteles</a></li>
               <li><a href="/ofertas">Ofertas</a></li>
-              <li><a href="/cuenta">Mi cuenta</a></li>
-              <li><a href="/reservas">Mis reservas</a></li>
+              {/* Sin sesión, ProtectedRoute manda al login y vuelve acá */}
+              <li><Link to="/dashboard/userProfile">Mi cuenta</Link></li>
+              <li><Link to="/dashboard/my-reservations">Mis reservas</Link></li>
             </ul>
           </div>
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { Star, Minus, Plus, CheckCircle2, Clock, Calendar as CalendarIcon } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Star, Minus, Plus, Calendar as CalendarIcon, ChevronLeft } from "lucide-react";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
 import Alert from "@mui/material/Alert";
@@ -23,13 +23,21 @@ const pickerLocaleText = esES.components.MuiLocalizationProvider.defaultProps.lo
 const draftKey = (hotSec) => `sn.pendingBooking.${hotSec}`;
 const calendarSlots = { day: BookingDay, calendarHeader: SyncedCalendarHeader };
 
-// Mensajes propios para los códigos de negocio del backend (si no, se usa el message que manda)
+const COMMENTS_MAX = 500;
+
+// Errores de negocio del backend → qué pasó y cómo solucionarlo (si no hay mapeo, se usa el message que manda)
 const ERROR_BY_CODE = {
+  1009: "Esta unidad ya no existe. Actualizamos la disponibilidad: elige otra unidad.",
   1011: "Esa unidad ya está reservada en esas fechas. Actualizamos la disponibilidad: elige otras fechas u otra unidad.",
-  1013: "Son más huéspedes de los que admite la unidad.",
-  1014: "La fecha de salida debe ser posterior a la de llegada.",
-  1015: "La fecha de llegada no puede estar en el pasado.",
+  1013: "Son más huéspedes de los que admite la unidad. Baja la cantidad de huéspedes o elige una unidad más grande.",
+  1014: "La fecha de salida debe ser posterior a la de llegada. Vuelve a elegir el rango en el calendario.",
+  1015: "La fecha de llegada ya pasó. Elige una fecha de llegada desde hoy en adelante.",
+  1016: "Esta unidad o el alojamiento ya no recibe reservas. Actualizamos la disponibilidad: elige otra unidad u otro alojamiento.",
 };
+// Códigos tras los que conviene volver al formulario y recargar la disponibilidad
+const RELOAD_CODES = new Set([1009, 1011, 1016]);
+const SESSION_CODES = new Set([1005, 1022]);
+const NETWORK_ERROR = "No pudimos conectar con el servidor. Revisa tu conexión y vuelve a intentarlo.";
 
 // Un rango es válido si ninguna noche (checkIn … día anterior a checkOut) está bloqueada.
 // El checkOut sí puede ser un día bloqueado: ese día entra otro huésped. Ver docs/calendario-fechas-ocupadas.md.
@@ -59,12 +67,14 @@ const readDraft = (hotSec) => {
 const longDate = (iso) => dayjs(iso).locale("es").format("D [de] MMMM YYYY");
 const shortDate = (d) => (d?.isValid() ? d.locale("es").format("D MMM YYYY") : "Agregar fecha");
 
-export const BookingCard = ({ hotSec, rating }) => {
-  const { user } = useAuth();
+export const BookingCard = ({ hotSec, hotelName, rating }) => {
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useMediaQuery("(max-width: 720px)");
   const dateRowRef = useRef(null);
+  // Ancla del Popover: se guarda al abrir (en el handler), no se lee la ref durante el render
+  const [calendarAnchor, setCalendarAnchor] = useState(null);
 
   // El borrador se lee una sola vez al montar
   const [draft] = useState(() => readDraft(hotSec));
@@ -73,6 +83,9 @@ export const BookingCard = ({ hotSec, rating }) => {
   const [checkOut, setCheckOut] = useState(draft?.checkOut ?? null);
   const [guests, setGuests] = useState(draft?.guests ?? 1);
   const [selectedUnitId, setSelectedUnitId] = useState(draft?.unitId ?? null);
+  // Datos opcionales del formulario (se ven en el registro de la reserva)
+  const [arrivalTime, setArrivalTime] = useState(draft?.arrivalTime ?? "");
+  const [comments, setComments] = useState(draft?.comments ?? "");
 
   // Estado del calendario doble sincronizado (HU #23)
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -84,14 +97,13 @@ export const BookingCard = ({ hotSec, rating }) => {
   const [totalUnits, setTotalUnits] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [units, setUnits] = useState([]); // todas las activas (para "desde $X" y capacidad)
-  const [available, setAvailable] = useState(null); // libres en el rango elegido (null = sin rango)
-  const [availableLoading, setAvailableLoading] = useState(false);
-  const [availableError, setAvailableError] = useState(null);
+  // Unidades libres del rango elegido, guardadas junto a la consulta que las trajo (key)
+  const [availability, setAvailability] = useState({ key: null, list: null, error: null });
   const [refreshKey, setRefreshKey] = useState(0); // sube tras un 409, "Reintentar" o "Hacer otra reserva"
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
-  const [result, setResult] = useState(null);
+  const [reviewing, setReviewing] = useState(false); // HU #31: paso de revisión antes de confirmar
 
   // Fechas ocupadas + unidades del hotel (HU #23: avisa si falla cualquiera de las dos y permite Reintentar)
   useEffect(() => {
@@ -142,19 +154,20 @@ export const BookingCard = ({ hotSec, rating }) => {
   const checkInIso = hasRange ? checkIn.format(ISO) : null;
   const checkOutIso = hasRange ? checkOut.format(ISO) : null;
 
-  // Unidades libres del rango elegido
+  // Unidades libres del rango elegido. El estado se deriva de la key de la consulta,
+  // así el effect solo hace setState en los callbacks (regla react-hooks/set-state-in-effect).
+  const availabilityKey = hotSec && rangeFree ? `${checkInIso}|${checkOutIso}|${refreshKey}` : null;
+  const availabilityCurrent = availabilityKey !== null && availability.key === availabilityKey;
+  const available = availabilityCurrent ? availability.list : null; // null = sin rango o cargando
+  const availableError = availabilityCurrent ? availability.error : null;
+  const availableLoading = availabilityKey !== null && !availabilityCurrent;
+
   useEffect(() => {
-    if (!hotSec || !rangeFree) {
-      setAvailable(null);
-      setAvailableError(null);
-      return undefined;
-    }
+    if (availabilityKey === null) return undefined;
     const controller = new AbortController();
-    setAvailableLoading(true);
-    setAvailableError(null);
     getAvailableUnits(hotSec, checkInIso, checkOutIso, { signal: controller.signal })
       .then((list) => {
-        setAvailable(list);
+        setAvailability({ key: availabilityKey, list, error: null });
         // Si la unidad elegida ya no está libre (o hay una sola), se ajusta la selección
         setSelectedUnitId((current) => {
           if (list.some((u) => u.uniSec === current)) return current;
@@ -163,14 +176,14 @@ export const BookingCard = ({ hotSec, rating }) => {
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        setAvailable([]);
-        setAvailableError(err.response?.data?.message ?? "No se pudo consultar la disponibilidad para esas fechas.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setAvailableLoading(false);
+        setAvailability({
+          key: availabilityKey,
+          list: [],
+          error: err.response?.data?.message ?? "No se pudo consultar la disponibilidad para esas fechas.",
+        });
       });
     return () => controller.abort();
-  }, [hotSec, rangeFree, checkInIso, checkOutIso, refreshKey]);
+  }, [availabilityKey, hotSec, checkInIso, checkOutIso]);
 
   // Primer día bloqueado después de la llegada: no se permite cruzar fechas ocupadas.
   const lastCheckOut = useMemo(() => {
@@ -183,7 +196,7 @@ export const BookingCard = ({ hotSec, rating }) => {
   const today = useMemo(() => dayjs().startOf("day"), []);
   const currentStartMonth = today.startOf("month");
   const leftMonth = baseMonth;
-  const rightMonth = useMemo(() => baseMonth.add(1, "month"), [baseMonth]);
+  const rightMonth = baseMonth.add(1, "month");
   const disablePrevMonth = !leftMonth.isAfter(currentStartMonth, "month");
 
   const shouldDisableCalendarDay = (day) => {
@@ -206,6 +219,7 @@ export const BookingCard = ({ hotSec, rating }) => {
     if (focusDate?.isValid()) {
       setBaseMonth(focusDate.startOf("month"));
     }
+    setCalendarAnchor(dateRowRef.current);
     setCalendarOpen(true);
   };
 
@@ -259,8 +273,7 @@ export const BookingCard = ({ hotSec, rating }) => {
 
   const retryAvailability = () => {
     setLoadError(null);
-    setAvailableError(null);
-    setRefreshKey((k) => k + 1);
+    setRefreshKey((k) => k + 1); // nueva key: el error de disponibilidad anterior deja de aplicar
   };
 
   // Unidad elegida (solo entre las libres del rango) y precios reales
@@ -275,42 +288,74 @@ export const BookingCard = ({ hotSec, rating }) => {
   const needsUnitChoice = rangeFree && (available?.length ?? 0) > 1;
   const canReserve = rangeFree && Boolean(selectedUnit) && !availableLoading && !submitting && !noUnits;
 
-  const handleReserve = async () => {
-    if (!canReserve) return;
-    const payload = { unitId: selectedUnit.uniSec, checkIn: checkInIso, checkOut: checkOutIso, guests: safeGuests };
+  const buildPayload = () => ({
+    unitId: selectedUnit.uniSec,
+    checkIn: checkInIso,
+    checkOut: checkOutIso,
+    guests: safeGuests,
+    arrivalTime: arrivalTime || undefined,
+    comments: comments.trim() || undefined,
+  });
 
-    // Sin sesión: guardar el borrador, ir al login y volver acá con todo elegido
+  // Guardar el borrador e ir al login; al volver, la tarjeta se rearma con todo elegido
+  const goToLogin = () => {
+    try {
+      sessionStorage.setItem(draftKey(hotSec), JSON.stringify(buildPayload()));
+    } catch {
+      /* sin storage: el usuario vuelve y elige de nuevo */
+    }
+    navigate("/login", { state: { from: location } });
+  };
+
+  // "Reservar ahora": sin sesión → login; con sesión → paso de revisión (HU #31)
+  const handleReserve = () => {
+    if (!canReserve) return;
     if (!user) {
-      try {
-        sessionStorage.setItem(draftKey(hotSec), JSON.stringify(payload));
-      } catch {
-        /* sin storage: el usuario vuelve y elige de nuevo */
-      }
-      navigate("/login", { state: { from: location } });
+      goToLogin();
       return;
     }
+    setSubmitError(null);
+    setReviewing(true);
+  };
 
+  // "Confirmar reserva": recién acá se crea la reserva y se va a la página de confirmación
+  const handleConfirm = async (e) => {
+    e.preventDefault();
+    if (!canReserve) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
-      setResult(await createReservation(payload));
+      const reservation = await createReservation(buildPayload());
+      navigate(`/reservas/${reservation.resSec}/confirmacion`, { state: { reservation } });
     } catch (err) {
-      const code = err.response?.data?.code;
-      setSubmitError(ERROR_BY_CODE[code] ?? err.response?.data?.message ?? "No se pudo completar la reserva.");
-      if (code === 1011) setRefreshKey((k) => k + 1); // alguien reservó antes: recargar disponibilidad
-    } finally {
       setSubmitting(false);
-    }
-  };
 
-  const startOver = () => {
-    setResult(null);
-    setCheckIn(null);
-    setCheckOut(null);
-    setSelectedUnitId(null);
-    setGuests(1);
-    setSubmitError(null);
-    setRefreshKey((k) => k + 1);
+      // Sin respuesta: red caída o servidor apagado
+      if (!err.response) {
+        setSubmitError(NETWORK_ERROR);
+        return;
+      }
+
+      const code = err.response.data?.code;
+
+      // Sesión vencida: se guarda lo elegido y se vuelve a iniciar sesión
+      if (err.response.status === 401 || SESSION_CODES.has(code)) {
+        logout();
+        goToLogin();
+        return;
+      }
+
+      setSubmitError(
+        ERROR_BY_CODE[code] ??
+          err.response.data?.message ??
+          "No pudimos completar la reserva. Revisa los datos e inténtalo de nuevo."
+      );
+      if (RELOAD_CODES.has(code)) {
+        // La unidad cambió (ocupada, borrada o inactiva): volver al formulario y recargar disponibilidad
+        setReviewing(false);
+        setRefreshKey((k) => k + 1);
+      }
+    }
   };
 
   const ratingMini = (
@@ -327,60 +372,109 @@ export const BookingCard = ({ hotSec, rating }) => {
     </div>
   );
 
-  // ── Reserva hecha ─────────────────────────────────────────────────────
-  if (result) {
-    const confirmed = result.status === "CONFIRMED";
-    const Icon = confirmed ? CheckCircle2 : Clock;
+  // ── Revisión antes de confirmar (HU #31) ──────────────────────────────
+  // Si la unidad deja de estar libre (p. ej. tras recargar disponibilidad), se vuelve al formulario solo
+  if (reviewing && user && selectedUnit && rangeFree) {
     return (
-      <div className={styles.card}>
-        <div className={styles.result} role="status" aria-live="polite">
-          <Icon size={36} className={confirmed ? styles.resultIconOk : styles.resultIconPending} aria-hidden="true" />
-          <h3 className={styles.resultTitle}>{confirmed ? "¡Reserva confirmada!" : "Reserva enviada"}</h3>
-          <p className={styles.resultText}>
-            {confirmed
-              ? "Tu estadía quedó reservada."
-              : "El anfitrión debe confirmarla. Puedes seguir su estado en «Mis reservas»."}
-          </p>
-        </div>
+      <form className={styles.card} onSubmit={handleConfirm} aria-labelledby="review-title">
+        <button type="button" className={styles.reviewBack} onClick={() => setReviewing(false)} disabled={submitting}>
+          <ChevronLeft size={16} aria-hidden="true" />
+          Volver
+        </button>
+        <h3 id="review-title" className={styles.resultTitle}>Revisa tu reserva</h3>
+        {hotelName && <p className={styles.resultText}>{hotelName}</p>}
 
         <dl className={styles.breakdown}>
           <div className={styles.breakdownRow}>
             <dt className={styles.resultLabel}>Unidad</dt>
-            <dd className={styles.breakdownValue}>{result.unitName}</dd>
+            <dd className={styles.breakdownValue}>{selectedUnit.uniName}</dd>
           </div>
           <div className={styles.breakdownRow}>
             <dt className={styles.resultLabel}>Llegada</dt>
-            <dd className={styles.breakdownValue}>{longDate(result.checkIn)}</dd>
+            <dd className={styles.breakdownValue}>{longDate(checkInIso)}</dd>
           </div>
           <div className={styles.breakdownRow}>
             <dt className={styles.resultLabel}>Salida</dt>
-            <dd className={styles.breakdownValue}>{longDate(result.checkOut)}</dd>
+            <dd className={styles.breakdownValue}>{longDate(checkOutIso)}</dd>
           </div>
           <div className={styles.breakdownRow}>
             <dt className={styles.resultLabel}>Huéspedes</dt>
-            <dd className={styles.breakdownValue}>{result.guests}</dd>
+            <dd className={styles.breakdownValue}>{safeGuests}</dd>
           </div>
           <div className={styles.breakdownRow}>
             <dt className={styles.resultLabel}>
-              {formatCOP(result.pricePerNight)} x {result.nights} {result.nights === 1 ? "noche" : "noches"}
+              {formatCOP(selectedUnit.uniPrice)} x {nights} {nights === 1 ? "noche" : "noches"}
             </dt>
-            <dd className={styles.breakdownValue}>{formatCOP(result.totalPrice)}</dd>
+            <dd className={styles.breakdownValue}>{formatCOP(total)}</dd>
           </div>
         </dl>
-
         <div className={styles.totalRow}>
-          <span className={styles.totalLabel}>Total</span>
-          <span className={styles.totalValue}>{formatCOP(result.totalPrice)}</span>
+          <span className={styles.totalLabel}>Total (COP)</span>
+          <span className={styles.totalValue}>{formatCOP(total)}</span>
         </div>
-        <p className={styles.taxNote}>Reserva #{result.resSec}</p>
 
-        <button type="button" className={styles.secondaryBtn} onClick={() => navigate("/dashboard/my-reservations")}>
-          Ver mis reservas
+        <section className={styles.guestData} aria-labelledby="guest-data-title">
+          <h4 id="guest-data-title" className={styles.guestDataTitle}>Tus datos</h4>
+          <dl className={styles.guestDataList}>
+            <div className={styles.breakdownRow}>
+              <dt className={styles.resultLabel}>Nombre</dt>
+              <dd className={styles.breakdownValue}>{user.firstName || "—"}</dd>
+            </div>
+            <div className={styles.breakdownRow}>
+              <dt className={styles.resultLabel}>Apellido</dt>
+              <dd className={styles.breakdownValue}>{user.lastName || "—"}</dd>
+            </div>
+            <div className={styles.breakdownRow}>
+              <dt className={styles.resultLabel}>Correo</dt>
+              <dd className={styles.breakdownValue}>{user.email || "—"}</dd>
+            </div>
+          </dl>
+          {/* "Posibilidad de ampliar" (HU #31): lleva al perfil completo. Hoy el perfil es solo lectura (DT-046) */}
+          <Link to="/dashboard/userProfile" className={styles.editLink}>
+            Ver mi perfil completo
+          </Link>
+        </section>
+
+        {/* Datos no obligatorios: se guardan con la reserva y se ven en la confirmación y en las listas */}
+        <fieldset className={styles.optional}>
+          <legend className={styles.guestDataTitle}>Para el anfitrión (opcional)</legend>
+
+          <label className={styles.optionalField}>
+            <span className={styles.optionalLabel}>Hora estimada de llegada</span>
+            <input
+              type="time"
+              className={styles.optionalInput}
+              value={arrivalTime}
+              onChange={(e) => setArrivalTime(e.target.value)}
+              disabled={submitting}
+            />
+          </label>
+
+          <label className={styles.optionalField}>
+            <span className={styles.optionalLabel}>Comentarios</span>
+            <textarea
+              className={`${styles.optionalInput} ${styles.optionalTextarea}`}
+              value={comments}
+              onChange={(e) => setComments(e.target.value.slice(0, COMMENTS_MAX))}
+              maxLength={COMMENTS_MAX}
+              rows={3}
+              placeholder="Por ejemplo: llegamos con un bebé y necesitamos una cuna."
+              aria-describedby="comments-count"
+              disabled={submitting}
+            />
+            <span id="comments-count" className={styles.optionalCount}>
+              {comments.length}/{COMMENTS_MAX}
+            </span>
+          </label>
+        </fieldset>
+
+        {submitError && <p className={styles.notice} role="alert">{submitError}</p>}
+
+        <button type="submit" className={styles.reserveBtn} disabled={!canReserve}>
+          {submitting ? "Confirmando…" : "Confirmar reserva"}
         </button>
-        <button type="button" className={styles.secondaryBtn} onClick={startOver}>
-          Hacer otra reserva
-        </button>
-      </div>
+        <p className={styles.noCharge}>No se realizará ningún cargo en este momento.</p>
+      </form>
     );
   }
 
@@ -475,7 +569,7 @@ export const BookingCard = ({ hotSec, rating }) => {
 
           <Popover
             open={calendarOpen}
-            anchorEl={dateRowRef.current}
+            anchorEl={calendarAnchor}
             onClose={() => {
               setCalendarOpen(false);
               setHoverDate(null);

@@ -36,6 +36,7 @@ Definidas en `src/App.jsx`. La fuente de verdad es ese archivo; si agregas una r
 | `/` | `HomePage` | — |
 | `/hoteles` | `HotelSearchPage` | — |
 | `/hoteles/:id` | `HotelDetailPage` | — |
+| `/reservas/:id/confirmacion` | `ReservationConfirmationPage` | Sesión (`ProtectedRoute` sin submódulo) |
 | `/favoritos` | `FavoritesPage` | `ProtectedRoute requiredSubModule="Mis favoritos"` |
 | `*` | `NotFoundPage` | — |
 
@@ -135,7 +136,7 @@ Cada módulo tiene su archivo bajo `src/services/`. La base es `Environment.API_
 | Auth | `AuthServices/AuthServices.jsx` | `POST /auth/login`, `POST /auth/register` |
 | Hoteles | `hotelServices/hotelService.js` | `GET /hotel/findByHotel`, `GET /hotel/findDetailById/{id}`, `GET /hotel/all`, `POST /hotel/save`, `PUT /hotel/update/{id}`, `DELETE /hotel/delete/{id}`, `POST /hotel-images/save`, `GET /hotel/suggestions?q=` (público, autocompletado), `GET /hotel/{id}/unavailable-dates?from=&to=` (público, `ApiResponse`; usa `axios` directo sin token, ver DT-036) |
 | Unidades e imágenes (en `hotelService.js`) | `hotelServices/hotelService.js` | `GET /hotel-unit/hotel/{id}` (`getUnits`), `GET /hotel-unit/hotel/{id}/available?checkIn=&checkOut=` (`getAvailableUnits`), `POST /hotel-unit`, `PUT /hotel-unit/{id}`, `DELETE /hotel-unit/{id}`, `DELETE /hotel-images/delete/{id}`. Los dos `GET` son públicos, vienen en `ApiResponse` y usan `axios` directo sin token (ver DT-036) |
-| Reservas | `reservationServices/reservationService.js` | `POST /reservations`, `GET /reservations/me`, `GET /reservations/incoming`, `PATCH /reservations/{id}/confirm`, `PATCH /reservations/{id}/cancel` (todas en `ApiResponse`; las listas son `Page`) |
+| Reservas | `reservationServices/reservationService.js` | `POST /reservations` (`{ unitId, checkIn, checkOut, guests, arrivalTime?, comments? }`; el usuario sale del token), `GET /reservations/{id}` (`getReservationById`, página de confirmación), `GET /reservations/{id}/history` (`getReservationHistory`, bitácora de eventos), `GET /reservations/me`, `GET /reservations/incoming`, `PATCH /reservations/{id}/confirm`, `PATCH /reservations/{id}/cancel` (todas en `ApiResponse`; las listas son `Page`) |
 | Tipos de alojamiento | `hotelServices/typeHotelService.js` | `GET /hotel-types`, `GET /hotel-types/actives`, `GET /hotel-types/{id}`, `POST /hotel-types`, `PUT /hotel-types/{id}`, `DELETE /hotel-types/{id}` (respuestas en `ApiResponse`) |
 | Categorías | `categoryServices/categoryService.js` | `GET /category/all`, `POST /category/save`, `DELETE /category/delete/{id}` |
 | Ciudades | `cityServices/cityService.js` | `GET /city/all`, `POST /city/save`, `PUT /city/update/{id}`, `DELETE /city/delete/{id}` |
@@ -146,7 +147,6 @@ Cada módulo tiene su archivo bajo `src/services/`. La base es `Environment.API_
 | Perfiles | `profileServices/ProfileServices.js` | `GET /profiles/{id}/modules`, `GET /profile/all`, `POST /profile/save`, `PUT /profile/{id}`, `PATCH .../entry-allowed`, `PATCH .../actions/{code}`, `POST/DELETE /PermissionProMod/...` |
 | Permisos | `permissionsPage/permissionsPageService.js` | `GET /profiles/{id}/modules`, `PATCH /PermissionProModPer/.../actions/{code}` |
 | Favoritos | `favoriteServices/favoriteService.js` | `GET /favorites?page=&size=`, `GET /favorites/ids`, `PUT /favorites/{hotSec}`, `DELETE /favorites/{hotSec}` (requieren sesión) |
-| Reservas | `reservationServices/reservationService.js` | `POST /reservations` (`{ unitId, checkIn, checkOut, guests }`; el usuario sale del token) |
 | Reseñas | `reviewServices/reviewService.js` | `GET /reviews/hotel/{hotSec}?page=&size=`, `GET /reviews/hotel/{hotSec}/mine`, `PUT /reviews/hotel/{hotSec}` (`{ stars, comment }`) |
 
 > El detalle completo (método, path, body y respuesta) de cada endpoint está en [API.md](https://github.com/LethalCode23/SweetNestApp/blob/main/API.md) del backend. Este documento solo mapea qué service consume qué.

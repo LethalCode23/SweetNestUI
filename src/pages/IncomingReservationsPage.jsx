@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, History } from "lucide-react";
 import { getIncomingReservations, confirmReservation } from "../services/reservationServices/reservationService";
 import { baseColumns, STATUS_OPTIONS } from "../components/Reservations/reservationFormat";
+import ReservationHistoryDrawer from "../components/Reservations/ReservationHistoryDrawer";
 import { DataTable } from "../components/ui/DataTable/DataTable";
 import { FilterSelect } from "../components/ui/FilterSelect/FilterSelect";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog/ConfirmDialog";
@@ -33,6 +34,7 @@ export default function IncomingReservationsPage() {
   const [error, setError] = useState(null);
   // Arranca en "Pendientes": es lo que el anfitrión tiene que resolver.
   const [statusFilter, setStatusFilter] = useState("PENDING");
+  const [historyOf, setHistoryOf] = useState(null); // reserva cuyo historial está abierto
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -82,9 +84,15 @@ export default function IncomingReservationsPage() {
         }
         filtersActive={Boolean(statusFilter)}
         onClearFilters={() => setStatusFilter("")}
-        rowActions={canConfirm ? (r) => [
-          { label: "Confirmar reserva", icon: CheckCircle2, onClick: confirm.request, hidden: r.status !== "PENDING" },
-        ] : undefined}
+        rowActions={(r) => [
+          { label: "Ver historial", icon: History, onClick: setHistoryOf },
+          {
+            label: "Confirmar reserva",
+            icon: CheckCircle2,
+            onClick: confirm.request,
+            hidden: !canConfirm || r.status !== "PENDING",
+          },
+        ]}
         defaultSort={{ key: "checkIn", dir: "asc" }}
         emptyState={{
           title: "No hay reservas recibidas",
@@ -103,6 +111,10 @@ export default function IncomingReservationsPage() {
         loadingLabel="Confirmando…"
         cancelLabel="Volver"
       />
+
+      {historyOf && (
+        <ReservationHistoryDrawer reservation={historyOf} viewer="host" onClose={() => setHistoryOf(null)} />
+      )}
     </div>
   );
 }

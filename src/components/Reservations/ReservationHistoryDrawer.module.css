@@ -1,0 +1,79 @@
+/* Línea de tiempo del historial de una reserva (panel admin: tokens --sn-*) */
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sn-space-3);
+  margin: 0;
+  color: var(--sn-text-muted);
+  font-size: var(--sn-text-sm);
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  --tone: var(--sn-neutral);
+  --tone-bg: var(--sn-neutral-bg);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: var(--sn-space-3);
+  padding-bottom: var(--sn-space-5);
+}
+
+/* Línea que une los eventos */
+.item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 28px;
+  bottom: 0;
+  width: 2px;
+  background: var(--sn-border);
+}
+
+.info { --tone: var(--sn-info); --tone-bg: var(--sn-info-bg); }
+.success { --tone: var(--sn-success); --tone-bg: var(--sn-success-bg); }
+.danger { --tone: var(--sn-danger); --tone-bg: var(--sn-danger-bg); }
+.neutral { --tone: var(--sn-neutral); --tone-bg: var(--sn-neutral-bg); }
+
+.dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--sn-radius-pill);
+  background: var(--tone-bg);
+  color: var(--tone);
+}
+
+.content {
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--sn-text-base);
+  font-weight: 600;
+  color: var(--sn-text);
+}
+
+.meta {
+  margin: 2px 0 0;
+  font-size: var(--sn-text-sm);
+  color: var(--sn-text-muted);
+}
+
+.snapshot {
+  margin: var(--sn-space-2) 0 0;
+  font-size: var(--sn-text-sm);
+  color: var(--sn-text-soft);
+}

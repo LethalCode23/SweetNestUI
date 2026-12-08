@@ -142,6 +142,22 @@
   box-shadow: 0 0 60px #2563eb0d, 0 24px 48px #00000040;
 }
 
+/* Aviso de login obligatorio (HU #30) */
+.notice {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid #2563eb66;
+  border-radius: 12px;
+  background: #2563eb1a;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.notice strong {
+  color: #f1f5f9;
+}
+
 .cardTitle {
   font-size: 22px;
   font-weight: 700;

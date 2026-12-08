@@ -18,7 +18,7 @@ export const HotelPolicies = ({ policies }) => {
         }));
 
   return (
-    <section className={styles.policies} aria-labelledby="hotel-policies-title">
+    <section id="politicas" className={styles.policies} aria-labelledby="hotel-policies-title">
       <h2 id="hotel-policies-title" className={styles.title}>
         Políticas del alojamiento
       </h2>

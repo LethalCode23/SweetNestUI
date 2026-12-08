@@ -532,3 +532,69 @@ Plan: [`planes/en-curso/compartir-redes.md`](./planes/en-curso/compartir-redes.m
 - **Ubicación completa (5.9 y 5.10):**
   - Nuevo `components/HotelDetail/HotelLocation.jsx` (+ `.module.css`) montado en `HotelDetailPage.jsx`, alimentado por `hotel.location` (`{ address, city, department, country }`) del backend, con enlace externo y mapa embebido de Google Maps. El encabezado del detalle también muestra la ubicación completa y hace scroll suave a `#ubicacion`.
 - `npm run build` OK · `npm run lint` bajó de 10 a **5** errores preexistentes (0 en los archivos tocados).
+---
+
+## 2026-12-08 — HU #30: Reservas · Seleccionar fecha (validación)
+
+- Se validaron los 10 criterios de la HU #30 contra el código. Ya estaban: botón de reserva en el detalle (`BookingCard`), chequeo de sesión al reservar, redirección al login con borrador en `sessionStorage` y vuelta con todo elegido, búsqueda por fechas (`HotelFilters` → `findByHotel` → `HotelSpecification` del backend), lista de resultados, calendario de rango que imprime las fechas en "Llegada"/"Salida" y bloqueo de rangos con noches ocupadas.
+- **Decisión:** la reserva se hace en la tarjeta del detalle del hotel; no se crea una página aparte de reserva.
+- `pages/Auth/LoginPage.jsx` (+ `.module.css`, clase `notice`): si se llega con `state.from` (reservar, favoritos, ruta protegida), arriba del formulario aparece un aviso de que el login es obligatorio, con un enlace a registro.
+- El enlace "Regístrate" del login era `href="#"`; ahora es un `<Link to="/register">` que conserva `state.from`.
+- Deuda nueva: **DT-045** (la búsqueda por fechas trata `COMPLETED` como que ocupa la unidad).
+
+---
+
+## 2026-12-08 — HU #31: Reservas · Visualizar detalles
+
+- Validación: el detalle del hotel ya tenía toda la info del producto (título, ubicación, galería, descripción, características, políticas y reseñas) y el rango de fechas validado. Faltaban los datos de quien reserva y un paso de confirmación.
+- `components/HotelDetail/BookingCard.jsx` (+ `.module.css`):
+  - Con sesión, "Reservar ahora" ya no crea la reserva directo: abre **"Revisa tu reserva"** en la misma tarjeta, con hotel, unidad, llegada, salida, huéspedes, noches y total.
+  - Debajo va el bloque **"Tus datos"** (nombre, apellido y correo del usuario logueado) con un enlace a "Mi perfil".
+  - **"Confirmar reserva"** (submit del form) es el que llama a `createReservation`; "Volver" regresa al formulario sin perder la selección.
+  - Si el backend responde 1011 (la unidad ya se ocupó), vuelve al formulario y recarga la disponibilidad.
+  - Sin sesión el flujo no cambia (borrador + login).
+- `pages/HotelDetailPage.jsx`: pasa `hotelName` a `BookingCard`.
+- Deuda nueva: **DT-046** ("Mi perfil" es solo lectura).
+
+---
+
+## 2026-12-08 — HU Reservas: realizar reserva (datos opcionales, página de confirmación, errores)
+
+- Validación: elegir producto y rango de fechas ya estaba. Faltaban datos no obligatorios, una página de confirmación y errores con la solución.
+- **Datos opcionales** (`BookingCard.jsx` + `.module.css`):
+  - En "Revisa tu reserva" se suman "Hora estimada de llegada" (`input time`) y "Comentarios" (textarea, máx. 500 con contador).
+  - Viajan en el `POST` solo si tienen valor y también se guardan en el borrador del login.
+  - Backend: ver bitácora del back, 2026-12-08.
+- **Página de confirmación** `pages/ReservationConfirmationPage.jsx` (+ `.module.css`), ruta `/reservas/:id/confirmacion` (solo exige sesión):
+  - Al confirmar se navega ahí con la reserva en `state`. Si se recarga, la busca con `GET /reservations/{id}`.
+  - Diseño "pase de estadía": boleto con las fechas grandes y un talón con el nº de reserva y un sello de estado (confirmada / pendiente). Debajo van el detalle y el precio, el huésped y las notas para el anfitrión.
+  - Errores 403/404/red con texto de qué hacer y botón Reintentar.
+  - Se quitó el estado de éxito que había dentro de la tarjeta (y su CSS).
+- **Errores con solución** (`ERROR_BY_CODE`):
+  - Cubre 1009, 1011, 1013, 1014, 1015 y 1016. Tras 1009, 1011 o 1016 vuelve al formulario y recarga la disponibilidad.
+  - 401, 1005 o 1022 → guarda el borrador, cierra la sesión y manda al login.
+  - Sin `response` → mensaje de conexión.
+  - 1001 → el `message` del backend.
+- **Registro de la reserva:** columna "Notas" (hora de llegada + comentario recortado, el texto completo va en `title`) en "Mis reservas" y "Reservas recibidas" (`reservationFormat.js`, que también exporta `formatTime`).
+- **Lint:** en `BookingCard`, la disponibilidad por rango pasó a estado con key (sin `setState` síncrono en el effect). El ancla del calendario se guarda en estado (antes se leía `ref.current` en el render). `rightMonth` ya no usa `useMemo`.
+- `npm run build` OK · `npm run lint` = 5 (baseline).
+---
+
+## 2026-12-08 — HU historial de reservas ("Mis reservas")
+
+- **Backend:** tabla nueva `reservation_history`, una fila por evento (creada, confirmada, cancelada, finalizada) con quién lo hizo y una copia de los datos, y `GET /reservations/{id}/history`. Detalle en la bitácora del back.
+- **`components/Reservations/ReservationHistoryDrawer.jsx`** (+ `.module.css`):
+  - Línea de tiempo de la reserva con fecha y hora, quién hizo el cambio ("Por ti", "Por el anfitrión", "Por la administración", "Registrado por el sistema") y la copia de unidad, huéspedes y total del evento de creación.
+  - Solo lectura: `FormDrawer` con `canSubmit={false}` y botón "Cerrar".
+- **`MyReservationsPage`:**
+  - Acción **"Ver historial"** en cada fila.
+  - Filtro nuevo **"Filtrar por fecha"** (Próximas / En curso / Anteriores) junto al de estado.
+  - El texto de intro aclara que también aparecen las canceladas y las terminadas.
+- **`IncomingReservationsPage`:** misma acción "Ver historial", vista desde el anfitrión.
+- **`reservationFormat.js`:**
+  - Columna **"Reservada el"** (`createdAt` con hora, ordenable).
+  - En "Estadía" se agrega el momento (Próxima / En curso / Finalizada; no aparece en las canceladas).
+  - Helpers nuevos: `stayMoment`, `MOMENT_OPTIONS`, `formatDateTime`.
+- **Footer:** "Mis reservas" (`/reservas`) y "Mi cuenta" (`/cuenta`) llevaban a 404. Ahora son `Link` a `/dashboard/my-reservations` y `/dashboard/userProfile`. "Ofertas" queda anotada como **DT-048**.
+- Deuda nueva: **DT-047**, retención de `reservation_history` (se define después).
+- `npm run build` OK · `npm run lint` = 5 (baseline).

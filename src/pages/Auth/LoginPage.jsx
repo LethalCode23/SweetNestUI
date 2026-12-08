@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { login as loginService } from "../../services/AuthServices/AuthServices";
 import * as yup from 'yup';
@@ -116,6 +116,13 @@ export default function LoginPage() {
 
       {/* Card */}
       <div className={styles.card}>
+        {/* HU #30: si llegó desde algo que exige sesión (reservar, favoritos…), avisar que el login es obligatorio */}
+        {location.state?.from && (
+          <p className={styles.notice} role="status">
+            Para continuar es <strong>obligatorio iniciar sesión</strong>. Si aún no tienes cuenta,{" "}
+            <Link to="/register" state={location.state} className={styles.link}>regístrate aquí</Link>.
+          </p>
+        )}
         <h2 className={styles.cardTitle}>Iniciar sesión</h2>
 
         {/* Tabs */}
@@ -207,7 +214,7 @@ export default function LoginPage() {
 
         <p className={styles.registerRow}>
           ¿No tienes cuenta?{" "}
-          <a href="#" className={styles.link}>Regístrate</a>
+          <Link to="/register" state={location.state} className={styles.link}>Regístrate</Link>
         </p>
       </div>
     </div>
