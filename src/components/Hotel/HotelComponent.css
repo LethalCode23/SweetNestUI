@@ -171,6 +171,35 @@
 
 .hoteles { padding: 3rem; }
 
+/* Estados de listado (HU #22: cargando / error con Reintentar / sin resultados) */
+.cn-state {
+  max-width: 520px;
+  margin: 1.5rem auto;
+  padding: 2.25rem 1.75rem;
+  border-radius: 16px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid rgba(11, 59, 89, 0.08);
+  color: #475569;
+  font-size: 0.95rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.cn-error {
+  border-color: rgba(180, 35, 24, 0.22);
+  background: #fef3f2;
+  color: #912018;
+}
+
+.cn-state__text {
+  margin: 0;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
 .hotel-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

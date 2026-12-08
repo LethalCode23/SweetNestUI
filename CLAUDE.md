@@ -57,7 +57,10 @@ Vienen del backend; acá solo las que impactan al cliente.
 2. Lo que se reserva es la **unidad** (`hotel_units`), nunca el hotel.
 3. El usuario sale del **token**; nunca mandar `userId` en el body de una reserva.
 4. Crear hotel exige `typeId` (si falta → `404/1008`); el selector se llena con `GET /api/hotel-types/actives`.
-   `hotConfirmReq` (`'S'/'N'`) es opcional; `'N'` → la reserva nace `CONFIRMED`, `'S'` → `PENDING`.
+   `hotConfirmReq` (`'S'/'N'`, default `'N'`) lo maneja el switch del `HotelForm`; `'N'` → la reserva nace `CONFIRMED`, `'S'` → `PENDING`
+   (se confirma en `/dashboard/incoming-reservations`). Al crear se manda `unitCapacity`: el backend genera la unidad
+   con `uniPrice = hotCost`. Las unidades se administran con el drawer `HotelUnitsDrawer` ("Unidades" en Hoteles).
+   Precios: siempre `formatCOP` de `constants/listingData.js`.
 5. Confirmar reserva: admin o anfitrión del hotel. Cancelar: dueño de la reserva o admin.
 6. Rutas del backend en singular (`/api/hotel/...`); no asumir plural.  (Excepción ya existente: `/api/reservations`, `/api/favorites`.)
 7. Favoritos exigen sesión: sin `user`, el corazón manda a `/login` con `state.from` y el login vuelve ahí.

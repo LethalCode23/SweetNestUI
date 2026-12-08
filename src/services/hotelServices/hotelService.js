@@ -1,5 +1,4 @@
 import { Environment } from "../../Environments/Environment";
-import axios from "axios";
 import api from "../api";
 
 const BASE = Environment.API_URL + '/hotel';
@@ -50,28 +49,43 @@ export const getSearchSuggestions = async (q, { signal } = {}) => {
 };
 
 // Fechas sin ninguna unidad libre (público, viene en ApiResponse). Ver docs/calendario-fechas-ocupadas.md.
-// Usa axios directo y no `api`: el interceptor mandaría un token vencido del localStorage y el
-// backend respondería error aunque el endpoint sea público (DT-036).
 // Devuelve { hotSec, from, to, totalUnits, unavailableDates: ["YYYY-MM-DD", ...] }.
 export const getUnavailableDates = async (hotSec, { from, to, signal } = {}) => {
-  const res = await axios.get(`${BASE}/${hotSec}/unavailable-dates`, {
+  const res = await api.get(`${BASE}/${hotSec}/unavailable-dates`, {
     params: { from, to }, // undefined se omite
     signal,
   });
   return res.data.data;
 };
 
-// Unidades activas de un hotel (público, axios directo por DT-036).
+// Unidades activas de un hotel (público).
 // Devuelve [{ uniSec, hotSec, uniName, uniCapacity, uniPrice, uniState }].
 export const getUnits = async (hotSec, { signal } = {}) => {
-  const res = await axios.get(`${Environment.API_URL}/hotel-unit/hotel/${hotSec}`, { signal });
+  const res = await api.get(`/hotel-unit/hotel/${hotSec}`, { signal });
   return res.data.data ?? [];
+};
+
+// Administración de unidades (solo Administrador; ApiResponse → .data).
+// payload: { hotSec, uniName, uniCapacity, uniPrice, uniState: 'A' | 'I' }
+// 409/1016 si el tipo es de una sola unidad (crear) · 409/1017 si tiene reservas activas o es la última (borrar).
+export const createUnit = async (payload) => {
+  const res = await api.post(`/hotel-unit`, payload);
+  return res.data.data;
+};
+
+export const updateUnit = async (uniSec, payload) => {
+  const res = await api.put(`/hotel-unit/${uniSec}`, payload);
+  return res.data.data;
+};
+
+export const deleteUnit = async (uniSec) => {
+  await api.delete(`/hotel-unit/${uniSec}`);
 };
 
 // Unidades libres en [checkIn, checkOut) (ISO "YYYY-MM-DD"; el día de salida queda libre).
 // 400/1014 rango inválido · 400/1015 entrada en el pasado.
 export const getAvailableUnits = async (hotSec, checkIn, checkOut, { signal } = {}) => {
-  const res = await axios.get(`${Environment.API_URL}/hotel-unit/hotel/${hotSec}/available`, {
+  const res = await api.get(`/hotel-unit/hotel/${hotSec}/available`, {
     params: { checkIn, checkOut },
     signal,
   });
@@ -102,6 +116,11 @@ export const deleteHotel = async (id) => {
 
   const res = await api.delete(`${BASE}/delete/${id}`);
   return res.data;
+};
+
+// Borra la imagen (fila + archivo en el servidor). 204 sin cuerpo; 404 si ya no existe.
+export const deleteHotelImage = async (hotImgSec) => {
+  await api.delete(`${BASE_IMGS}/delete/${hotImgSec}`);
 };
 
 export const uploadHotelImage = async (hotSec, hotImgPri, file) => {

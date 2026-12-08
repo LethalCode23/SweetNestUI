@@ -17,35 +17,32 @@ export const HotelComponent = () => {
   const navigate = useNavigate();
 
   const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
-  useEffect(() => {
-    load();
-  }, [page]);
-
   const load = async () => {
-
     setLoading(true);
     setError(null);
 
     try {
-
       const res = await getAll(page, size, city);
-      console.log('Hoteles cargados:', res);
-
-      setData(res.content);
-      setTotalPages(res.totalPages);
-
-    } catch (err) {
-      console.log('Error al cargar hoteles:', err);
-      setError(err.message);
+      setData(res?.content ?? []);
+      setTotalPages(res?.totalPages ?? 0);
+    } catch {
+      setData([]);
+      setTotalPages(0);
+      setError("No pudimos cargar los alojamientos. Intentá de nuevo.");
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
 
   const handleStartDateChange = (e) => {
     const value = e.target.value;
@@ -153,30 +150,45 @@ export const HotelComponent = () => {
       </div>
 
       <div className="hoteles">
-        {data.length === 0 ? (
-          <div className="cn-empty">No hay hoteles disponibles.</div>
-        ) : (
-          <div className="hotel-grid">
-            {data.map(h => <HotelCard key={h.hotSec} hotel={h} />)}
+        {loading ? (
+          <div className="cn-state cn-loading" role="status">
+            Cargando alojamientos…
           </div>
+        ) : error ? (
+          <div className="cn-state cn-error" role="alert">
+            <p className="cn-state__text">{error}</p>
+            <button type="button" className="btn btn-primary" onClick={load}>
+              Reintentar
+            </button>
+          </div>
+        ) : data.length === 0 ? (
+          <div className="cn-state cn-empty">
+            No encontramos alojamientos para tu búsqueda.
+          </div>
+        ) : (
+          <>
+            <div className="hotel-grid">
+              {data.map(h => <HotelCard key={h.hotSec} hotel={h} />)}
+            </div>
+            <div className="pagination">
+              <button className="btnLeft"
+                disabled={page === 0}
+                onClick={() => setPage(prev => prev - 1)}
+              >
+                Anterior
+              </button>
+
+              <span>Página {page + 1} de {Math.max(totalPages, 1)}</span>
+
+              <button className="btnRight"
+                disabled={page + 1 >= totalPages}
+                onClick={() => setPage(prev => prev + 1)}
+              >
+                Siguiente
+              </button>
+            </div>
+          </>
         )}
-        <div className="pagination">
-          <button className="btnLeft"
-            disabled={page === 0}
-            onClick={() => setPage(prev => prev - 1)}
-          >
-            Anterior
-          </button>
-
-          <span>Página {page + 1} de {totalPages}</span>
-
-          <button className="btnRight"
-            disabled={page + 1 >= totalPages}
-            onClick={() => setPage(prev => prev + 1)}
-          >
-            Siguiente
-          </button>
-        </div>
       </div>
     </div>
   );

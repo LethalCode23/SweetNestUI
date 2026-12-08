@@ -10,6 +10,8 @@ import {
     ShieldCheck,
     UserRound,
     Heart,
+    CalendarDays,
+    CalendarCheck,
     Circle,
 } from "lucide-react";
 import { MODULES } from "./modules";
@@ -37,6 +39,8 @@ const ICONS_BY_MODULE = {
     [normalizeKey(MODULES.PROFILE)]: ShieldCheck,
     [normalizeKey(MODULES.MY_PROFILE)]: UserRound,
     [normalizeKey(MODULES.FAVORITES)]: Heart,
+    [normalizeKey(MODULES.MY_RESERVATIONS)]: CalendarDays,
+    [normalizeKey(MODULES.INCOMING_RESERVATIONS)]: CalendarCheck,
     // Alias en ingles que tambien puede devolver el backend
     features: Sparkles,
 };

@@ -77,21 +77,59 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
-.dateField {
+.dateTrigger {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
   min-width: 0;
   padding: 10px 12px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
   cursor: pointer;
   transition: background 0.15s;
 }
 
-.dateField:first-child {
+.dateTrigger:first-child {
   border-right: 1px solid rgba(0, 0, 0, 0.08);
 }
 
-.dateField:hover {
-  background: rgba(0, 0, 0, 0.02);
+.dateTrigger:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.025);
+}
+
+.dateTriggerActive {
+  background: #F4F7FA;
+}
+
+.dateTrigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dateValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text, #0B3B59);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.datePlaceholder {
+  color: var(--muted, #6B7280);
+  font-weight: 400;
+}
+
+.dateIcon {
+  flex-shrink: 0;
+  color: var(--muted, #6B7280);
 }
 
 .fieldLabel {
@@ -102,41 +140,29 @@
   color: var(--text, #0B3B59);
 }
 
-/* DatePicker de MUI dentro de la celda: sin subrayado, mismo tamaño que el texto de la card */
-.dateField :global(.MuiPickersInputBase-root) {
-  margin-top: 4px;
-  font-size: 14px;
+/* Alert de error con botón Reintentar (HU #23) */
+.loadAlert {
+  margin-top: 14px;
+  border-radius: 12px !important;
+  align-items: center !important;
+}
+
+.retryBtn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(180, 35, 24, 0.35);
+  background: #fff;
+  color: #B42318;
+  font-size: 12px;
+  font-weight: 600;
   font-family: inherit;
-  color: var(--text, #0B3B59);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
 }
 
-.dateField :global(.MuiPickersInputBase-root::before),
-.dateField :global(.MuiPickersInputBase-root::after) {
-  display: none;
-}
-
-.dateField :global(.MuiPickersTextField-root),
-.dateField :global(.MuiPickersInputBase-root) {
-  min-width: 0;
-  width: 100%;
-}
-
-.dateField :global(.MuiPickersSectionList-root) {
-  min-width: 0;
-  overflow: hidden;
-}
-
-/* Botón del calendario más compacto para que quepa la fecha completa */
-.dateField :global(.MuiInputAdornment-root) {
-  margin-left: 4px;
-}
-
-.dateField :global(.MuiInputAdornment-root .MuiIconButton-root) {
-  padding: 4px;
-}
-
-.dateField :global(.MuiInputAdornment-root svg) {
-  font-size: 18px;
+.retryBtn:hover {
+  background: #FDECEC;
 }
 
 /* Card muy angosta: un campo debajo del otro */
@@ -145,7 +171,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .dateField:first-child {
+  .dateTrigger:first-child {
     border-right: none;
     border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   }
@@ -463,17 +489,103 @@
    ============================ */
 
 .pickerPaper {
+  margin-top: 8px;
   border-radius: 16px !important;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 12px 32px rgba(11, 59, 89, 0.16) !important;
+  box-shadow: 0 14px 36px rgba(11, 59, 89, 0.18) !important;
   overflow: hidden;
+  max-width: calc(100vw - 24px) !important;
 }
 
-.pickerPaper :global(.MuiPickersCalendarHeader-label) {
+.rangeDialog {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+.rangeDialogTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px 6px;
+}
+
+.rangeStepHint {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text, #0B3B59);
+}
+
+.rangeNightsBadge {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #EEF4F8;
+  color: var(--primary, #115D8C);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.calendarsDual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.calendarsSingle {
+  display: flex;
+  justify-content: center;
+  padding: 0 4px;
+}
+
+.pickerPaper :global(.MuiDateCalendar-root) {
+  width: 308px;
+  max-height: 316px;
+  margin: 0;
+}
+
+/* Encabezado sincronizado por mes */
+.calHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 6px;
+}
+
+.calMonthLabel {
   font-weight: 700;
   font-size: 15px;
   color: var(--text, #0B3B59);
   text-transform: capitalize;
+}
+
+.calNavBtn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #fff;
+  color: var(--text, #0B3B59);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.calNavBtn:hover:not(:disabled) {
+  background: #F4F7FA;
+  border-color: var(--text, #0B3B59);
+}
+
+.calNavBtn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.calNavSpacer {
+  width: 32px;
+  height: 32px;
 }
 
 .pickerPaper :global(.MuiDayCalendar-weekDayLabel) {
@@ -490,23 +602,24 @@
   color: var(--text, #0B3B59);
 }
 
-.pickerPaper :global(.MuiPickerDay-root.Mui-disabled):not(:global(.Mui-selected)):not(.dayBooked) {
+.pickerPaper :global(.MuiPickerDay-root.Mui-disabled):not(.dayEndpoint):not(.dayBooked) {
   color: #C4CAD3;
 }
 
-.pickerPaper :global(.MuiPickerDay-root.MuiPickerDay-today:not(.Mui-selected)) {
+.pickerPaper :global(.MuiPickerDay-root.MuiPickerDay-today):not(.dayEndpoint) {
   border: 1px solid var(--text, #0B3B59);
 }
 
-.pickerPaper :global(.MuiPickerDay-root.Mui-selected),
-.pickerPaper :global(.MuiPickerDay-root.Mui-selected:hover),
-.pickerPaper :global(.MuiPickerDay-root.Mui-selected:focus) {
-  background: var(--text, #0B3B59);
-  color: #fff;
+/* Extremos del rango (llegada y salida) */
+.pickerPaper .dayEndpoint,
+.pickerPaper .dayEndpoint:hover,
+.pickerPaper .dayEndpoint:focus {
+  background: var(--text, #0B3B59) !important;
+  color: #fff !important;
   font-weight: 700;
 }
 
-/* Rango elegido: píldora gris entre la llegada y la salida */
+/* Rango elegido o en previsualización: píldora entre la llegada y la salida */
 .pickerPaper .dayInRange {
   margin: 0;
   width: 40px;
@@ -514,34 +627,23 @@
   background: #EEF1F5;
 }
 
-.pickerPaper .dayRangeStart:not(:global(.Mui-selected)),
-.pickerPaper .dayRangeEnd:not(:global(.Mui-selected)) {
-  background: #DCE3EC;
-  font-weight: 700;
-}
-
-/* Fechas con reservas: tachadas sobre rojo suave (igual habilitadas o no) */
-.pickerPaper .dayBooked:not(:global(.Mui-selected)) {
-  background: #FDECEC;
-  color: #B42318;
+/* Fechas con reservas: tachadas sobre rojo suave y deshabilitadas */
+.pickerPaper .dayBooked:not(.dayEndpoint) {
+  background: #FDECEC !important;
+  color: #B42318 !important;
   text-decoration: line-through;
   text-decoration-thickness: 1.5px;
-  opacity: 1;
+  opacity: 1 !important;
 }
 
-.pickerPaper .dayBooked:not(:global(.Mui-disabled)):not(:global(.Mui-selected)):hover {
-  background: #F9D5D5;
-}
-
-/* Leyenda + acciones abajo del calendario (slot actionBar) */
+/* Leyenda + acciones abajo del calendario */
 .legendBar {
-  grid-column: 1 / 4;
-  grid-row: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
-  padding: 10px 16px 14px;
+  padding: 10px 20px 14px;
   border-top: 1px solid rgba(0, 0, 0, 0.08);
 }
 

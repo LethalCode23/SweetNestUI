@@ -11,6 +11,8 @@ export const MODULES = {
     FEATURES: "Características",
     MY_PROFILE: "Mi Perfil",
     FAVORITES: "Mis favoritos",
+    MY_RESERVATIONS: "Mis reservas",
+    INCOMING_RESERVATIONS: "Reservas recibidas",
 };
 
 export const ACTIONS = {

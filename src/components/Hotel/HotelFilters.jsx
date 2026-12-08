@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { getAll as getAllCategories } from "../../services/categoryServices/categoryService";
 import styles from "./HotelFilters.module.css";
+import { formatCOP } from "../../constants/listingData";
 import { DestinationAutocomplete } from "./DestinationAutocomplete/DestinationAutocomplete";
 
 const MAX_PRICE = 1000000;
@@ -74,12 +75,7 @@ export const HotelFilters = ({
         });
     };
 
-    const formatPrice = (value) =>
-        new Intl.NumberFormat("es-CO", {
-            style: "currency",
-            currency: "COP",
-            maximumFractionDigits: 0,
-        }).format(value);
+    const formatPrice = formatCOP;
 
     const minPercent = (minCost / MAX_PRICE) * 100;
     const maxPercent = (maxCost / MAX_PRICE) * 100;

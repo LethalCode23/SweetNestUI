@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import { BASE_URL } from "../../Js/constants";
 import { useFavoriteToggle } from "../../hooks/useFavoriteToggle";
 import { formatRating, ratingCountLabel } from "../../Utils/rating";
+import { formatCOP } from "../../constants/listingData";
 
 export const HotelCard = ({ hotel }) => {
   const fav = useFavoriteToggle(hotel.hotSec);
@@ -14,9 +15,8 @@ export const HotelCard = ({ hotel }) => {
 
   const { hotName, hotDescription, hotAddress, hotCost, hotelImagesUrl, categories } = hotel;
 
-  const price = hotCost
-    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(hotCost / 1000)
-    : null;
+  // Mismo precio y formato que el panel y el detalle (antes: hotCost / 1000 en USD).
+  const price = hotCost ? formatCOP(hotCost) : null;
 
   /*const images = Array.isArray(imageUrls.hotelImagesUrl) && imageUrls.hotelImagesUrl.length > 0
     ? imageUrls.hotelImagesUrl.map(url => url.startsWith("http") ? url : `${BASE_URL}${url}`)
@@ -73,7 +73,7 @@ export const HotelCard = ({ hotel }) => {
 
         <div className="media-overlay">
           <h4 className="hotel-name">{hotName}</h4>
-          {price && <span className="price-badge">{price}</span>}
+          {price && <span className="price-badge">Desde {price}</span>}
         </div>
       </div>
 

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Star, Share2, Heart, ChevronLeft } from "lucide-react";
+import { Star, Share2, Heart, ChevronLeft, MapPin } from "lucide-react";
 import { formatRating, ratingCountLabel } from "../Utils/rating";
 import { findDetailById } from "../services/hotelServices/hotelService";
 import { PhotoGallery } from "../components/HotelDetail/PhotoGallery";
 import { BookingCard } from "../components/HotelDetail/BookingCard";
 import { ListingContent } from "../components/HotelDetail/ListingContent";
 import { ShareModal } from "../components/HotelDetail/ShareModal";
+import { HotelLocation } from "../components/HotelDetail/HotelLocation";
 import { HotelPolicies } from "../components/HotelDetail/HotelPolicies";
 import { HotelReviews } from "../components/HotelDetail/Reviews/HotelReviews";
 import { useFavoriteToggle } from "../hooks/useFavoriteToggle";
@@ -30,6 +31,11 @@ const HotelDetailPage = () => {
   const goToReviews = () => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     document.getElementById("resenas")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
+
+  const goToLocation = () => {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("ubicacion")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
 
   useEffect(() => {
@@ -103,9 +109,19 @@ const HotelDetailPage = () => {
                 )}
               </div>
               <span className={styles.metaDot}>·</span>
-              <span className={styles.location}>
-                {hotel.city?.citName}, {hotel.address}
-              </span>
+              <button type="button" className={styles.location} onClick={goToLocation}>
+                <MapPin size={14} aria-hidden="true" />
+                <span>
+                  {[
+                    hotel.location?.address ?? hotel.address,
+                    hotel.location?.city ?? hotel.city?.citName,
+                    hotel.location?.department,
+                    hotel.location?.country,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
+                </span>
+              </button>
             </div>
           </div>
           <div className={styles.actions}>
@@ -138,6 +154,9 @@ const HotelDetailPage = () => {
             <BookingCard key={id} hotSec={id} rating={rating} />
           </aside>
         </div>
+
+        {/* Ubicación completa (Fase 5 — 5.10): dirección, ciudad, departamento, país y mapa */}
+        <HotelLocation hotel={hotel} />
 
         {/* Valoraciones (HU #28): justo después del contenido principal, antes de las políticas */}
         <HotelReviews key={id} hotSec={id} onSummaryChange={(s) => setRatingOverride({ ...s, id })} />

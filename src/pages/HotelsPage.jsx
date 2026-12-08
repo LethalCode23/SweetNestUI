@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Hotel, Pencil, Plus, Trash2 } from "lucide-react";
+import { BedDouble, Hotel, Pencil, Plus, Trash2 } from "lucide-react";
 import { getHotels, deleteHotel } from "../services/hotelServices/hotelService";
 import HotelForm from "../components/Hotel/HotelForm";
+import HotelUnitsDrawer from "../components/Hotel/HotelUnitsDrawer";
+import { formatCOP } from "../constants/listingData";
 import ui from "../components/ui/catalog.module.css";
 import styles from "./HotelsPage.module.css";
 import { MODULES, ACTIONS } from "../constants/modules";
@@ -18,9 +20,6 @@ import { apiErrorMessage } from "../Utils/apiError";
 // /hotel/all no filtra por nombre: se trae todo y se busca/filtra en el cliente
 const FETCH_SIZE = 1000;
 const MAX_CATEGORIES = 2;
-
-const formatCOP = (n) =>
-  new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n ?? 0);
 
 const thumbnailOf = (h) => {
   const url = h.hotelImagesUrl?.[0]?.hotImgUrl;
@@ -108,6 +107,7 @@ export default function HotelsPage() {
   const [error, setError] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingHotel, setEditingHotel] = useState(null);
+  const [unitsHotel, setUnitsHotel] = useState(null);
   const [stateFilter, setStateFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [cityFilter, setCityFilter] = useState("");
@@ -134,7 +134,7 @@ export default function HotelsPage() {
   const del = useConfirmDelete({
     onDelete: (h) => deleteHotel(h.hotSec),
     onDone: fetchHotels,
-    conflictMessage: "No se puede eliminar: el hotel tiene unidades o reservas. Desactívalo en su lugar.",
+    conflictMessage: "No se puede eliminar: el hotel tiene reservas. Desactívalo en su lugar.",
   });
 
   const openCreate = () => { setEditingHotel(null); setDrawerOpen(true); };
@@ -179,6 +179,7 @@ export default function HotelsPage() {
         primaryAction={canCreate ? { label: "Nuevo hotel", icon: Plus, onClick: openCreate } : null}
         rowActions={canUpdate || canDelete ? () => [
           { label: "Editar", icon: Pencil, onClick: openEdit, hidden: !canUpdate },
+          { label: "Unidades", icon: BedDouble, onClick: setUnitsHotel, hidden: !canUpdate },
           { label: "Eliminar", icon: Trash2, onClick: del.request, tone: "danger", hidden: !canDelete },
         ] : undefined}
         defaultSort={{ key: "hotName", dir: "asc" }}
@@ -194,6 +195,15 @@ export default function HotelsPage() {
           editingHotel={editingHotel}
           onSuccess={fetchHotels}
           onClose={closeDrawer}
+        />
+      )}
+
+      {unitsHotel && (
+        <HotelUnitsDrawer
+          key={unitsHotel.hotSec}
+          hotel={unitsHotel}
+          onSuccess={fetchHotels}
+          onClose={() => setUnitsHotel(null)}
         />
       )}
 

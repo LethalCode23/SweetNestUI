@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
-import { updateHotel, createHotel, uploadHotelImage } from "../../services/hotelServices/hotelService";
+import { updateHotel, createHotel, uploadHotelImage, deleteHotelImage } from "../../services/hotelServices/hotelService";
 import { getActives as getActiveTypes } from "../../services/hotelServices/typeHotelService";
 import { getCities } from "../../services/cityServices/cityService";
 import { getAll as getCategories } from "../../services/categoryServices/categoryService";
@@ -21,6 +21,10 @@ const fromEditing = (h) => ({
   city: h?.city?.citSec ?? h?.hotCitSec ?? "",
   typeId: h?.typeId ?? "",
   hotState: h ? h.hotState === "A" || h.hotState === true : true,
+  // 'S' = el anfitrión confirma cada reserva (nace PENDING). Por defecto, reserva inmediata.
+  confirmReq: h?.hotConfirmReq === "S",
+  // Solo al crear: capacidad de la unidad que el backend genera automáticamente.
+  unitCapacity: 2,
 });
 
 /**
@@ -36,6 +40,7 @@ export default function HotelForm({ editingHotel, onSuccess, onClose }) {
   const [selectedFeaIds, setSelectedFeaIds] = useState(() => editingHotel?.features?.map((f) => f.feaSec) ?? []);
   const [policies, setPolicies] = useState(() => (editingHotel?.policies ?? []).map(toPolicyItem));
   const [existingImages, setExistingImages] = useState(() => editingHotel?.hotelImagesUrl ?? []);
+  const [removedImageIds, setRemovedImageIds] = useState([]);
   const [imageFiles, setImageFiles] = useState([]);
   const [previews, setPreviews] = useState([]);
   const [cities, setCities] = useState([]);
@@ -72,9 +77,11 @@ export default function HotelForm({ editingHotel, onSuccess, onClose }) {
     setPreviews((p) => p.filter((_, idx) => idx !== i));
   };
 
-  // Nota: quitar una imagen ya guardada solo la oculta acá; el backend todavía no expone el borrado
+  // Quitar una imagen ya guardada la oculta acá y se borra en el backend recién al guardar
+  // (si se cierra el drawer sin guardar, no se pierde nada).
   const removeExistingImage = (hotImgSec) => {
     setExistingImages((p) => p.filter((img) => img.hotImgSec !== hotImgSec));
+    setRemovedImageIds((p) => [...p, hotImgSec]);
   };
 
   const validate = () => {
@@ -85,6 +92,9 @@ export default function HotelForm({ editingHotel, onSuccess, onClose }) {
     if (!form.city) next.city = "Elige la ciudad.";
     if (!form.typeId) next.typeId = "Elige el tipo de alojamiento.";
     if (form.hotCost === "" || Number(form.hotCost) < 0) next.hotCost = "Escribe un costo válido.";
+    if (!isEditing && (!Number.isInteger(Number(form.unitCapacity)) || Number(form.unitCapacity) < 1)) {
+      next.unitCapacity = "La capacidad mínima es 1 huésped.";
+    }
 
     const policyErrors = policies.map((p) => {
       const e = {};
@@ -111,8 +121,9 @@ export default function HotelForm({ editingHotel, onSuccess, onClose }) {
   const submit = async () => {
     if (!validate()) return false;
 
+    const { confirmReq, unitCapacity, ...fields } = form;
     const payload = {
-      ...form,
+      ...fields,
       hotName: form.hotName.trim(),
       hotDescription: form.hotDescription.trim(),
       hotAddress: form.hotAddress.trim(),
@@ -124,8 +135,10 @@ export default function HotelForm({ editingHotel, onSuccess, onClose }) {
       featureIds: selectedFeaIds,
       // Siempre se manda la lista completa: el backend reemplaza en este orden ([] = sin políticas)
       policies: policies.map((p) => ({ polTitle: p.polTitle.trim(), polDescription: p.polDescription.trim() })),
-      // Se conservan los datos que este form no edita (null en hostId = no cambia)
-      hotConfirmReq: editingHotel?.hotConfirmReq,
+      hotConfirmReq: confirmReq ? "S" : "N",
+      // Al crear, el backend genera la unidad con esta capacidad y precio = costo por noche.
+      ...(isEditing ? {} : { unitCapacity: Number(unitCapacity) }),
+      // Se conserva el anfitrión, que este form no edita (null en hostId = no cambia)
       hostId: editingHotel?.hostId ?? null,
     };
 
@@ -133,16 +146,13 @@ export default function HotelForm({ editingHotel, onSuccess, onClose }) {
     if (isEditing) {
       await updateHotel(editingHotel.hotSec, payload);
       hotSec = editingHotel.hotSec;
-    } else {
-      // TEMPORAL (bug del backend): POST /hotel/save responde 500 si trae featureIds, porque
-      // HotelService.save() arma las Feature como entidades nuevas (featureMapper::toEntity).
-      // El update sí funciona. Se crea sin características y se aplican con un update.
-      // Quitar cuando el backend use featureRepository.findAllById en save().
-      const created = await createHotel({ ...payload, featureIds: [] });
-      hotSec = created.hotSec;
-      if (selectedFeaIds.length) {
-        await updateHotel(hotSec, { ...payload, hotConfirmReq: created.hotConfirmReq });
+      for (const hotImgSec of removedImageIds) {
+        await deleteHotelImage(hotImgSec);
       }
+    } else {
+      // Un solo POST con las características (DT-001 resuelta en el backend, Sprint III Fase 3).
+      const created = await createHotel(payload);
+      hotSec = created.hotSec;
     }
 
     for (let i = 0; i < imageFiles.length; i++) {
@@ -218,6 +228,26 @@ export default function HotelForm({ editingHotel, onSuccess, onClose }) {
             )}
           </Field>
         </FieldRow>
+        {!isEditing && (
+          <Field label="Capacidad (huéspedes)" required error={errors.unitCapacity}
+            hint="Se crea una unidad reservable con esta capacidad y el costo por noche. En los tipos con varias unidades, después puedes sumar más desde «Unidades».">
+            {(p) => (
+              <input {...p} type="number" inputMode="numeric" min={1} step={1} className="sn-input"
+                value={form.unitCapacity} onChange={(e) => set("unitCapacity", e.target.value)} />
+            )}
+          </Field>
+        )}
+      </FormSection>
+
+      <FormSection title="Reservas">
+        <Switch
+          label="Requiere confirmación del anfitrión"
+          description={form.confirmReq
+            ? "Las reservas quedan pendientes hasta que el anfitrión las confirme en «Reservas recibidas»."
+            : "Las reservas se confirman al instante."}
+          checked={form.confirmReq}
+          onChange={(on) => set("confirmReq", on)}
+        />
       </FormSection>
 
       <FormSection title="Publicación">

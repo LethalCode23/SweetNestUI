@@ -22,6 +22,8 @@ import NotFoundPage from "./pages/NotFoundPage/NotFoundPage";
 import PermissionsPage from "../src/components/PermissionsPage/PermissionsPage";
 import FeaturesPage from "./pages/FeaturesPage";
 import HotelTypePage from "./pages/HotelTypePage";
+import MyReservationsPage from "./pages/MyReservationsPage";
+import IncomingReservationsPage from "./pages/IncomingReservationsPage";
 import { MODULES } from "./constants/modules";
 
 const Layout = () => (
@@ -147,6 +149,22 @@ const router = createBrowserRouter(
           element: (
             <ProtectedRoute requiredSubModule={MODULES.FAVORITES}>
               <FavoritesPage inPanel />
+            </ProtectedRoute>
+          ),
+        },
+        {
+          path: "my-reservations",
+          element: (
+            <ProtectedRoute requiredSubModule={MODULES.MY_RESERVATIONS}>
+              <MyReservationsPage />
+            </ProtectedRoute>
+          ),
+        },
+        {
+          path: "incoming-reservations",
+          element: (
+            <ProtectedRoute requiredSubModule={MODULES.INCOMING_RESERVATIONS}>
+              <IncomingReservationsPage />
             </ProtectedRoute>
           ),
         },

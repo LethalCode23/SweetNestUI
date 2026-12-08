@@ -1,23 +1,27 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Star, Minus, Plus, CheckCircle2, Clock } from "lucide-react";
+import { Star, Minus, Plus, CheckCircle2, Clock, Calendar as CalendarIcon } from "lucide-react";
 import dayjs from "dayjs";
 import "dayjs/locale/es";
+import Alert from "@mui/material/Alert";
+import Popover from "@mui/material/Popover";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { DateCalendar } from "@mui/x-date-pickers/DateCalendar";
 import { esES } from "@mui/x-date-pickers/locales";
 import { formatCOP } from "../../constants/listingData";
 import { getUnavailableDates, getUnits, getAvailableUnits } from "../../services/hotelServices/hotelService";
 import { createReservation } from "../../services/reservationServices/reservationService";
 import { useAuth } from "../../context/AuthContext";
 import { formatRating, ratingCountLabel } from "../../Utils/rating";
-import { BookingDay, CalendarLegend } from "./BookingDay";
+import { BookingDay, CalendarLegend, SyncedCalendarHeader } from "./BookingDay";
 import styles from "./BookingCard.module.css";
 
 const ISO = "YYYY-MM-DD";
 const pickerLocaleText = esES.components.MuiLocalizationProvider.defaultProps.localeText;
 const draftKey = (hotSec) => `sn.pendingBooking.${hotSec}`;
+const calendarSlots = { day: BookingDay, calendarHeader: SyncedCalendarHeader };
 
 // Mensajes propios para los códigos de negocio del backend (si no, se usa el message que manda)
 const ERROR_BY_CODE = {
@@ -53,13 +57,14 @@ const readDraft = (hotSec) => {
 };
 
 const longDate = (iso) => dayjs(iso).locale("es").format("D [de] MMMM YYYY");
-
-const pickerSlots = { day: BookingDay, actionBar: CalendarLegend };
+const shortDate = (d) => (d?.isValid() ? d.locale("es").format("D MMM YYYY") : "Agregar fecha");
 
 export const BookingCard = ({ hotSec, rating }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const isMobile = useMediaQuery("(max-width: 720px)");
+  const dateRowRef = useRef(null);
 
   // El borrador se lee una sola vez al montar
   const [draft] = useState(() => readDraft(hotSec));
@@ -69,49 +74,69 @@ export const BookingCard = ({ hotSec, rating }) => {
   const [guests, setGuests] = useState(draft?.guests ?? 1);
   const [selectedUnitId, setSelectedUnitId] = useState(draft?.unitId ?? null);
 
+  // Estado del calendario doble sincronizado (HU #23)
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [selecting, setSelecting] = useState("checkIn"); // "checkIn" | "checkOut"
+  const [baseMonth, setBaseMonth] = useState(() => (draft?.checkIn ?? dayjs()).startOf("month"));
+  const [hoverDate, setHoverDate] = useState(null);
+
   const [unavailable, setUnavailable] = useState([]); // ISO ordenado, como lo manda el backend
   const [totalUnits, setTotalUnits] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [units, setUnits] = useState([]); // todas las activas (para "desde $X" y capacidad)
   const [available, setAvailable] = useState(null); // libres en el rango elegido (null = sin rango)
   const [availableLoading, setAvailableLoading] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0); // sube tras un 409 o "Hacer otra reserva"
+  const [availableError, setAvailableError] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0); // sube tras un 409, "Reintentar" o "Hacer otra reserva"
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [result, setResult] = useState(null);
 
-  // Fechas ocupadas + unidades del hotel
+  // Fechas ocupadas + unidades del hotel (HU #23: avisa si falla cualquiera de las dos y permite Reintentar)
   useEffect(() => {
     if (!hotSec) return undefined;
     const controller = new AbortController();
     const { signal } = controller;
+    const from = dayjs().format(ISO);
+    const to = dayjs().add(360, "day").format(ISO);
 
-    getUnavailableDates(hotSec, { signal })
-      .then((data) => {
-        setUnavailable(data?.unavailableDates ?? []);
-        setTotalUnits(data?.totalUnits ?? null);
-        setLoadError(null);
-      })
-      .catch((err) => {
-        if (signal.aborted) return;
-        // Sin datos el calendario sigue usable; la validación final la hace el backend al reservar.
+    Promise.allSettled([
+      getUnavailableDates(hotSec, { from, to, signal }),
+      getUnits(hotSec, { signal }),
+    ]).then(([datesRes, unitsRes]) => {
+      if (signal.aborted) return;
+
+      const errors = [];
+
+      if (datesRes.status === "fulfilled") {
+        setUnavailable(datesRes.value?.unavailableDates ?? []);
+        setTotalUnits(datesRes.value?.totalUnits ?? null);
+      } else {
         setUnavailable([]);
-        setLoadError(err.response?.data?.message ?? "No se pudieron cargar las fechas ocupadas.");
-      });
+        errors.push(
+          datesRes.reason?.response?.data?.message ?? "No pudimos cargar las fechas ocupadas."
+        );
+      }
 
-    getUnits(hotSec, { signal })
-      .then(setUnits)
-      .catch(() => {
-        if (!signal.aborted) setUnits([]);
-      });
+      if (unitsRes.status === "fulfilled") {
+        setUnits(unitsRes.value ?? []);
+      } else {
+        setUnits([]);
+        errors.push(
+          unitsRes.reason?.response?.data?.message ?? "No pudimos cargar las unidades del alojamiento."
+        );
+      }
+
+      setLoadError(errors.length ? errors.join(" ") : null);
+    });
 
     return () => controller.abort();
   }, [hotSec, refreshKey]);
 
   const blocked = useMemo(() => new Set(unavailable), [unavailable]);
 
-  const hasRange = checkIn?.isValid() && checkOut?.isValid() && checkOut.isAfter(checkIn, "day");
+  const hasRange = Boolean(checkIn?.isValid() && checkOut?.isValid() && checkOut.isAfter(checkIn, "day"));
   const rangeFree = hasRange && isRangeFree(checkIn, checkOut, blocked);
   const noUnits = totalUnits === 0;
   const checkInIso = hasRange ? checkIn.format(ISO) : null;
@@ -121,10 +146,12 @@ export const BookingCard = ({ hotSec, rating }) => {
   useEffect(() => {
     if (!hotSec || !rangeFree) {
       setAvailable(null);
+      setAvailableError(null);
       return undefined;
     }
     const controller = new AbortController();
     setAvailableLoading(true);
+    setAvailableError(null);
     getAvailableUnits(hotSec, checkInIso, checkOutIso, { signal: controller.signal })
       .then((list) => {
         setAvailable(list);
@@ -137,7 +164,7 @@ export const BookingCard = ({ hotSec, rating }) => {
       .catch((err) => {
         if (controller.signal.aborted) return;
         setAvailable([]);
-        setSubmitError(err.response?.data?.message ?? "No se pudo consultar la disponibilidad.");
+        setAvailableError(err.response?.data?.message ?? "No se pudo consultar la disponibilidad para esas fechas.");
       })
       .finally(() => {
         if (!controller.signal.aborted) setAvailableLoading(false);
@@ -145,40 +172,95 @@ export const BookingCard = ({ hotSec, rating }) => {
     return () => controller.abort();
   }, [hotSec, rangeFree, checkInIso, checkOutIso, refreshKey]);
 
-  // Primer día bloqueado después de la llegada: es la salida más tardía posible.
+  // Primer día bloqueado después de la llegada: no se permite cruzar fechas ocupadas.
   const lastCheckOut = useMemo(() => {
-    if (!checkIn) return null;
+    if (!checkIn?.isValid()) return null;
     const from = checkIn.format(ISO);
     const next = unavailable.find((iso) => iso > from);
     return next ? dayjs(next) : null;
   }, [checkIn, unavailable]);
 
-  // Mismo aspecto en los dos calendarios: día personalizado, popover redondeado y leyenda abajo.
-  const pickerSlotProps = useMemo(
-    () => ({
-      textField: { variant: "standard", size: "small", fullWidth: true },
-      day: { blocked, checkIn, checkOut },
-      desktopPaper: { className: styles.pickerPaper },
-      mobilePaper: { className: styles.pickerPaper },
-    }),
-    [blocked, checkIn, checkOut]
-  );
+  const today = useMemo(() => dayjs().startOf("day"), []);
+  const currentStartMonth = today.startOf("month");
+  const leftMonth = baseMonth;
+  const rightMonth = useMemo(() => baseMonth.add(1, "month"), [baseMonth]);
+  const disablePrevMonth = !leftMonth.isAfter(currentStartMonth, "month");
 
-  const handleCheckIn = (value) => {
-    setCheckIn(value);
+  const shouldDisableCalendarDay = (day) => {
+    if (day.isBefore(today, "day")) return true;
+    const iso = day.format(ISO);
+    // Fechas ocupadas siempre en rojo y deshabilitadas
+    if (blocked.has(iso)) return true;
+    // Al elegir la salida, bloquear cualquier fecha que cruce un tramo ocupado
+    if (selecting === "checkOut" && checkIn?.isValid() && !checkOut && lastCheckOut) {
+      if (day.isAfter(lastCheckOut, "day")) return true;
+    }
+    return false;
+  };
+
+  const openCalendar = (step) => {
+    if (noUnits) return;
+    const nextStep = step === "checkOut" && checkIn?.isValid() ? "checkOut" : "checkIn";
+    setSelecting(nextStep);
+    const focusDate = nextStep === "checkOut" && checkOut?.isValid() ? checkOut : checkIn;
+    if (focusDate?.isValid()) {
+      setBaseMonth(focusDate.startOf("month"));
+    }
+    setCalendarOpen(true);
+  };
+
+  const handleDaySelect = (value) => {
+    if (!value?.isValid()) return;
     setSubmitError(null);
+    setHoverDate(null);
+
+    // Iniciar o reiniciar la llegada
     if (
-      checkOut &&
-      value?.isValid() &&
-      (!checkOut.isAfter(value, "day") || !isRangeFree(value, checkOut, blocked))
+      selecting === "checkIn" ||
+      !checkIn?.isValid() ||
+      (checkIn?.isValid() && checkOut?.isValid()) ||
+      !value.isAfter(checkIn, "day")
     ) {
+      setCheckIn(value);
       setCheckOut(null);
+      setSelecting("checkOut");
+      return;
+    }
+
+    // Elegir salida: nunca permitir que el rango cruce noches ocupadas
+    if (!isRangeFree(checkIn, value, blocked)) {
+      setCheckIn(value);
+      setCheckOut(null);
+      setSelecting("checkOut");
+      return;
+    }
+
+    setCheckOut(value);
+    setSelecting("checkIn");
+  };
+
+  const handleHoverDay = (day) => {
+    if (selecting === "checkOut" && checkIn?.isValid() && !checkOut) {
+      if (day.isAfter(checkIn, "day") && isRangeFree(checkIn, day, blocked)) {
+        setHoverDate(day);
+      } else {
+        setHoverDate(null);
+      }
     }
   };
 
-  const handleCheckOut = (value) => {
-    setCheckOut(value);
+  const clearDates = () => {
+    setCheckIn(null);
+    setCheckOut(null);
+    setHoverDate(null);
+    setSelecting("checkIn");
     setSubmitError(null);
+  };
+
+  const retryAvailability = () => {
+    setLoadError(null);
+    setAvailableError(null);
+    setRefreshKey((k) => k + 1);
   };
 
   // Unidad elegida (solo entre las libres del rango) y precios reales
@@ -257,7 +339,7 @@ export const BookingCard = ({ hotSec, rating }) => {
           <p className={styles.resultText}>
             {confirmed
               ? "Tu estadía quedó reservada."
-              : "El anfitrión debe confirmarla. Te avisaremos cuando lo haga."}
+              : "El anfitrión debe confirmarla. Puedes seguir su estado en «Mis reservas»."}
           </p>
         </div>
 
@@ -292,6 +374,9 @@ export const BookingCard = ({ hotSec, rating }) => {
         </div>
         <p className={styles.taxNote}>Reserva #{result.resSec}</p>
 
+        <button type="button" className={styles.secondaryBtn} onClick={() => navigate("/dashboard/my-reservations")}>
+          Ver mis reservas
+        </button>
         <button type="button" className={styles.secondaryBtn} onClick={startOver}>
           Hacer otra reserva
         </button>
@@ -300,13 +385,21 @@ export const BookingCard = ({ hotSec, rating }) => {
   }
 
   // ── Formulario ────────────────────────────────────────────────────────
+  const availabilityAlert = loadError || availableError;
   let notice = submitError;
   if (!notice) {
     if (noUnits) notice = "Este alojamiento no tiene unidades disponibles.";
     else if (hasRange && !rangeFree) notice = "El rango elegido incluye noches ocupadas.";
     else if (noneFree) notice = "No quedan unidades libres en esas fechas. Prueba con otras.";
-    else if (loadError) notice = loadError;
   }
+
+  const daySlotProps = {
+    blocked,
+    checkIn,
+    checkOut,
+    hoverDate,
+    onHoverDay: handleHoverDay,
+  };
 
   return (
     <div className={styles.card}>
@@ -331,36 +424,141 @@ export const BookingCard = ({ hotSec, rating }) => {
         {ratingMini}
       </div>
 
+      {/* HU #23 (5.5 / 5.6): error al cargar disponibilidad o unidades con botón Reintentar */}
+      {availabilityAlert && (
+        <Alert
+          severity="error"
+          className={styles.loadAlert}
+          action={
+            <button type="button" className={styles.retryBtn} onClick={retryAvailability}>
+              Reintentar
+            </button>
+          }
+        >
+          {availabilityAlert}
+        </Alert>
+      )}
+
       {/* Fechas y huéspedes */}
       <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es" localeText={pickerLocaleText}>
         <div className={styles.selectors}>
-          <div className={styles.dateRow}>
-            <div className={styles.dateField}>
+          <div className={styles.dateRow} ref={dateRowRef}>
+            <button
+              type="button"
+              className={`${styles.dateTrigger} ${calendarOpen && selecting === "checkIn" ? styles.dateTriggerActive : ""}`}
+              disabled={noUnits}
+              onClick={() => openCalendar("checkIn")}
+              aria-haspopup="dialog"
+              aria-expanded={calendarOpen}
+            >
               <span className={styles.fieldLabel}>Llegada</span>
-              <DatePicker
-                value={checkIn}
-                onChange={handleCheckIn}
-                disablePast
-                disabled={noUnits}
-                shouldDisableDate={(day) => blocked.has(day.format(ISO))}
-                slots={pickerSlots}
-                slotProps={pickerSlotProps}
-              />
-            </div>
-            <div className={styles.dateField}>
+              <span className={`${styles.dateValue} ${!checkIn ? styles.datePlaceholder : ""}`}>
+                <CalendarIcon size={14} className={styles.dateIcon} aria-hidden="true" />
+                {shortDate(checkIn)}
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`${styles.dateTrigger} ${calendarOpen && selecting === "checkOut" ? styles.dateTriggerActive : ""}`}
+              disabled={noUnits}
+              onClick={() => openCalendar("checkOut")}
+              aria-haspopup="dialog"
+              aria-expanded={calendarOpen}
+            >
               <span className={styles.fieldLabel}>Salida</span>
-              <DatePicker
-                value={checkOut}
-                onChange={handleCheckOut}
-                disablePast
-                disabled={noUnits || !checkIn?.isValid()}
-                minDate={checkIn?.isValid() ? checkIn.add(1, "day") : undefined}
-                maxDate={lastCheckOut ?? undefined}
-                slots={pickerSlots}
-                slotProps={pickerSlotProps}
+              <span className={`${styles.dateValue} ${!checkOut ? styles.datePlaceholder : ""}`}>
+                <CalendarIcon size={14} className={styles.dateIcon} aria-hidden="true" />
+                {shortDate(checkOut)}
+              </span>
+            </button>
+          </div>
+
+          <Popover
+            open={calendarOpen}
+            anchorEl={dateRowRef.current}
+            onClose={() => {
+              setCalendarOpen(false);
+              setHoverDate(null);
+            }}
+            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+            transformOrigin={{ vertical: "top", horizontal: "right" }}
+            slotProps={{
+              paper: { className: styles.pickerPaper },
+            }}
+          >
+            <div
+              className={styles.rangeDialog}
+              onMouseLeave={() => setHoverDate(null)}
+            >
+              <div className={styles.rangeDialogTop}>
+                <span className={styles.rangeStepHint}>
+                  {selecting === "checkOut" && checkIn?.isValid() && !checkOut
+                    ? "Selecciona tu fecha de salida"
+                    : "Selecciona tu fecha de llegada"}
+                </span>
+                {nights > 0 && (
+                  <span className={styles.rangeNightsBadge}>
+                    {nights} {nights === 1 ? "noche" : "noches"}
+                  </span>
+                )}
+              </div>
+
+              <div className={isMobile ? styles.calendarsSingle : styles.calendarsDual}>
+                <DateCalendar
+                  key={leftMonth.format("YYYY-MM")}
+                  value={null}
+                  referenceDate={leftMonth}
+                  onChange={handleDaySelect}
+                  views={["day"]}
+                  reduceAnimations
+                  disableHighlightToday={false}
+                  shouldDisableDate={shouldDisableCalendarDay}
+                  slots={calendarSlots}
+                  slotProps={{
+                    day: daySlotProps,
+                    calendarHeader: {
+                      position: isMobile ? "single" : "left",
+                      disablePrev: disablePrevMonth,
+                      onPrev: () => setBaseMonth((m) => m.subtract(1, "month")),
+                      onNext: () => setBaseMonth((m) => m.add(1, "month")),
+                    },
+                  }}
+                />
+                {!isMobile && (
+                  <DateCalendar
+                    key={rightMonth.format("YYYY-MM")}
+                    value={null}
+                    referenceDate={rightMonth}
+                    onChange={handleDaySelect}
+                    views={["day"]}
+                    reduceAnimations
+                    disableHighlightToday={false}
+                    shouldDisableDate={shouldDisableCalendarDay}
+                    slots={calendarSlots}
+                    slotProps={{
+                      day: daySlotProps,
+                      calendarHeader: {
+                        position: "right",
+                        disablePrev: false,
+                        onPrev: () => setBaseMonth((m) => m.subtract(1, "month")),
+                        onNext: () => setBaseMonth((m) => m.add(1, "month")),
+                      },
+                    }}
+                  />
+                )}
+              </div>
+
+              <CalendarLegend
+                hasSelection={Boolean(checkIn || checkOut)}
+                onClear={clearDates}
+                onClose={() => {
+                  setCalendarOpen(false);
+                  setHoverDate(null);
+                }}
               />
             </div>
-          </div>
+          </Popover>
+
           <div className={styles.guestRow}>
             <div className={styles.guestInfo}>
               <span className={styles.fieldLabel} id="guests-label">Huéspedes</span>

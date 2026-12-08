@@ -4,7 +4,7 @@ import { useAuth } from "../../../context/AuthContext"; // ajusta la ruta según
 import "../Navbar/NavBarComponent.css";
 import { ROLES } from "../../../js/roles";
 import { MODULES } from "../../../constants/modules";
-import { Heart } from "lucide-react";
+import { CalendarDays, Heart } from "lucide-react";
 
 export const NavBarComponent = () => {
   const [isDark, setIsDark] = useState(() => {
@@ -22,6 +22,7 @@ export const NavBarComponent = () => {
 
   const { user, logout, hasSubmodulePermission } = useAuth();
   const canSeeFavorites = hasSubmodulePermission(MODULES.FAVORITES);
+  const canSeeReservations = hasSubmodulePermission(MODULES.MY_RESERVATIONS);
 
   // Cierra el popover si se hace click fuera
   useEffect(() => {
@@ -116,6 +117,12 @@ export const NavBarComponent = () => {
                         <span>Mis favoritos</span>
                       </button>
                     )}
+                    {canSeeReservations && (
+                      <button className="profile-menu-item" onClick={() => goTo("/dashboard/my-reservations")}>
+                        <CalendarDays size={16} aria-hidden="true" />
+                        <span>Mis reservas</span>
+                      </button>
+                    )}
                   </nav>
 
                   <div className="profile-divider" />
@@ -192,6 +199,18 @@ export const NavBarComponent = () => {
                   >
                     <Heart size={16} aria-hidden="true" />
                     Mis favoritos
+                  </NavLink>
+                </li>
+              )}
+              {canSeeReservations && (
+                <li>
+                  <NavLink
+                    to="/dashboard/my-reservations"
+                    className={({ isActive }) => isActive ? "nav-link active" : "nav-link"}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <CalendarDays size={16} aria-hidden="true" />
+                    Mis reservas
                   </NavLink>
                 </li>
               )}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { getAll, createCategory, updateCategory, deleteCategory } from "../../services/categoryServices/categoryService";
+import { getHotels } from "../../services/hotelServices/hotelService";
 import { CategoryForm } from "../Categories/CategoryForm";
 import ui from "../ui/catalog.module.css";
 import { useAuth } from "../../context/AuthContext";
@@ -42,6 +43,7 @@ const COLUMNS = [
 export const CategoryComponent = () => {
 
   const [data, setData] = useState([]);
+  const [hotelCounts, setHotelCounts] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -68,6 +70,23 @@ export const CategoryComponent = () => {
       res.sort((a, b) => String(a.catName).localeCompare(String(b.catName)));
       setData(res);
 
+      // HU #29 (5.8): contar cuántos alojamientos usan cada categoría para informarlo en el diálogo
+      try {
+        const hotelsPage = await getHotels(0, 1000);
+        const hotels = Array.isArray(hotelsPage?.content) ? hotelsPage.content : unwrapList(hotelsPage);
+        const counts = {};
+        for (const h of hotels) {
+          for (const cat of h.categories ?? []) {
+            if (cat?.catSec != null) {
+              counts[cat.catSec] = (counts[cat.catSec] ?? 0) + 1;
+            }
+          }
+        }
+        setHotelCounts(counts);
+      } catch {
+        setHotelCounts({});
+      }
+
     } catch (err) {
       setError(apiErrorMessage(err));
     } finally {
@@ -78,7 +97,7 @@ export const CategoryComponent = () => {
   const del = useConfirmDelete({
     onDelete: (c) => deleteCategory(c.catSec),
     onDone: load,
-    conflictMessage: "No se puede eliminar: hay hoteles con esta categoría. Desactívala en su lugar.",
+    conflictMessage: "No se puede eliminar esta categoría porque hay alojamientos asociados. Primero reasígnalos o desactiva la categoría.",
   });
 
   const handleCreate = () => {
@@ -147,7 +166,11 @@ export const CategoryComponent = () => {
       <ConfirmDialog
         {...del.dialogProps}
         title={`¿Eliminar «${del.target?.catName ?? ""}»?`}
-        description="La categoría deja de estar disponible. Esta acción no se puede deshacer."
+        description={
+          del.target && (hotelCounts[del.target.catSec] ?? 0) > 0
+            ? `Vas a eliminar la categoría «${del.target.catName}», que actualmente está asociada a ${hotelCounts[del.target.catSec]} ${hotelCounts[del.target.catSec] === 1 ? "alojamiento" : "alojamientos"}. Dejará de aparecer en el listado, en los filtros de búsqueda y en el formulario de hoteles. Como tiene alojamientos asociados no se podrá eliminar: primero reasígnalos o desactiva la categoría. Esta acción no se puede deshacer.`
+            : `Vas a eliminar la categoría «${del.target?.catName ?? ""}». Dejará de aparecer en el listado, en los filtros de búsqueda y en el formulario de hoteles. Si hay alojamientos asociados a esta categoría no se podrá eliminar: primero reasígnalos o desactiva la categoría. Esta acción no se puede deshacer.`
+        }
         confirmLabel="Eliminar categoría"
       />
 

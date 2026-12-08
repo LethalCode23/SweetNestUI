@@ -1,0 +1,69 @@
+/* HotelUnitsDrawer — lista editable de unidades. Drawer y secciones salen de ui/FormDrawer y ui/Form. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sn-space-3);
+  margin: 0 0 var(--sn-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.unit {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: start;
+  gap: var(--sn-space-3);
+  padding: var(--sn-space-3);
+  border: 1px solid var(--sn-border);
+  border-radius: var(--sn-radius-md);
+  background: var(--sn-surface);
+}
+
+.unit > button {
+  margin-top: 22px; /* alinea el ícono con los inputs (debajo de la etiqueta) */
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sn-space-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--sn-text-xs);
+  font-weight: 600;
+  color: var(--sn-text-soft);
+}
+
+.fieldError,
+.error {
+  font-size: var(--sn-text-xs);
+  color: var(--sn-danger);
+}
+
+.error {
+  margin: 0 0 var(--sn-space-3);
+}
+
+.note {
+  margin: var(--sn-space-2) 0 0;
+  font-size: var(--sn-text-sm);
+  color: var(--sn-text-muted);
+}
+
+@media (max-width: 560px) {
+  .unit {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .unit > .field:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .unit > button {
+    margin-top: 0;
+    justify-self: end;
+  }
+}

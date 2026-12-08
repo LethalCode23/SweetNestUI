@@ -1,0 +1,151 @@
+/* ============================
+   HotelLocation — Ubicación completa en el detalle
+   ============================ */
+
+.locationSection {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 32px;
+  padding: 32px 0 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text, #0B3B59);
+  letter-spacing: -0.01em;
+  text-decoration: underline;
+  text-decoration-color: var(--primary, #115D8C);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 8px;
+}
+
+.card {
+  margin-top: 24px;
+  border-radius: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: var(--surface, #fff);
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.infoRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  flex-wrap: wrap;
+}
+
+.addressWrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.pinBadge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(17, 93, 140, 0.1);
+  color: var(--primary, #115D8C);
+  flex-shrink: 0;
+}
+
+.addressTexts {
+  min-width: 0;
+  flex: 1;
+}
+
+.fullAddress {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text, #0B3B59);
+  line-height: 1.4;
+}
+
+.detailsList {
+  margin: 10px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.detailItem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.detailItem dt {
+  font-weight: 600;
+  color: var(--muted, #6B7280);
+}
+
+.detailItem dt::after {
+  content: ":";
+}
+
+.detailItem dd {
+  margin: 0;
+  color: var(--text, #0B3B59);
+  font-weight: 500;
+}
+
+.mapsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(17, 93, 140, 0.24);
+  background: #F4F8FB;
+  color: var(--primary, #115D8C);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.mapsLink:hover {
+  background: #E8F1F8;
+  border-color: var(--primary, #115D8C);
+}
+
+.mapFrameWrap {
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  background: #E5E7EB;
+  height: 280px;
+}
+
+.mapFrame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+@media (max-width: 639px) {
+  .infoRow {
+    padding: 16px;
+  }
+
+  .mapsLink {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mapFrameWrap {
+    height: 220px;
+  }
+}

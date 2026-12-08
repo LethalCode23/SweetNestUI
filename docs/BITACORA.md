@@ -473,3 +473,53 @@ Plan: [`planes/en-curso/compartir-redes.md`](./planes/en-curso/compartir-redes.m
 - `HotelDetailPage` le pasa `key={id}` al card, para que se reinicie al cambiar de hotel. Ya no le pasa `hotel`.
 - DT-037 queda resuelta: ahora el backend valida el cruce y el front solo ofrece unidades libres.
 - `npm run build` OK · `npm run lint` = 10. **Pendiente:** revisión visual en el navegador, con el backend reiniciado.
+
+---
+
+## 2026-12-01 — Sprint III · Fase 3: alta de hotel con características y borrado de imágenes
+
+- Plan: `../../PLAN_CORRECCIONES_SPRINT_III.md` (Fase 3). El backend ya crea el hotel con sus características en un solo request.
+- `HotelForm.jsx`: se quitó el workaround de DT-001. Antes creaba el hotel sin features y después hacía un `PUT`; ahora es un solo `POST` con `featureIds`.
+- Las imágenes guardadas que se quitan en el form se borran al guardar, con `deleteHotelImage(hotImgSec)` (`hotelService.js` → `DELETE /api/hotel-images/delete/{id}`). Si se cierra el drawer sin guardar, no se borra nada.
+- DT-001 y DT-003 pasan a resueltas.
+- `npm run build` OK · `npm run lint` = 10 (baseline). **Pendiente:** probar en el navegador crear un hotel con características y quitar una imagen.
+---
+
+## 2026-12-01 — Sprint III · Fase 4: unidades, precios y confirmación de reservas
+
+- Plan: `../../PLAN_CORRECCIONES_SPRINT_III.md` (Fase 4).
+- `HotelForm`:
+  - nueva sección "Reservas" con el switch "Requiere confirmación del anfitrión" (default No; manda `hotConfirmReq` `'S'`/`'N'`);
+  - al crear, campo "Capacidad (huéspedes)" → `unitCapacity`.
+- **Unidades:** `HotelUnitsDrawer` (acción "Unidades" en la tabla de Hoteles).
+  - Lista editable de nombre, huéspedes y precio. Se guarda en bloque: POST de las nuevas, PUT de las modificadas y DELETE de las quitadas.
+  - En los tipos de una sola unidad no se agrega ni se borra, y el precio queda bloqueado (sigue al costo del hotel).
+  - Servicios `createUnit`, `updateUnit` y `deleteUnit` en `hotelService.js`.
+- **Precios:** todo usa `formatCOP`.
+  - `HotelCard` mostraba `hotCost / 1000` en USD; ahora muestra "Desde $X COP".
+  - `HotelsPage` y `HotelFilters` dejaron sus formatos propios.
+  - `formatCOP` ya no falla con `null`.
+- **Reservas:** páginas nuevas `MyReservationsPage` (`/dashboard/my-reservations`, cancelar) e `IncomingReservationsPage` (`/dashboard/incoming-reservations`, arranca filtrada en pendientes, confirmar).
+  - Helpers en `components/Reservations/reservationFormat.js`: es `.js` con `createElement` por la regla `react-refresh/only-export-components`.
+  - `reservationService.js` suma `getMyReservations`, `getIncomingReservations`, `confirmReservation` y `cancelReservation`.
+  - "Mis reservas" quedó en el menú del navbar; los íconos están en `moduleIcons.js`.
+- `BookingCard`: la reserva pendiente ya no promete un aviso que no existe; ahora dice "Puedes seguir su estado en «Mis reservas»", con un botón "Ver mis reservas".
+- `npm run build` OK · `npm run lint` = 10 (baseline). **Pendiente:** revisión visual en el navegador, con el backend reiniciado (los submódulos nuevos salen del seed).
+
+---
+
+## 2026-12-01 — Sprint III · Fase 5: HU #22, HU #23, HU #29 y ubicación completa (Antigravity)
+
+- Plan: `../../PLAN_CORRECCIONES_SPRINT_III.md` (Fase 5).
+- **HU #22 + DT-036 (búsqueda y sesión vencida):**
+  - `HotelSearchPage.jsx`, `HotelComponent.jsx` y `HotelComponent.css`: tres estados explícitos (cargando, error *"No pudimos cargar los alojamientos. Intentá de nuevo."* con botón **Reintentar**, y sin resultados *"No encontramos alojamientos para tu búsqueda."*). La paginación solo se muestra cuando hay resultados.
+  - `services/api.js`: interceptor de respuesta que ante un `401` (fuera de `/auth/login`) limpia `token`, `user` y `modules` de `localStorage` y reintenta una vez los `GET` sin token. Sumado al fix en `JwtAuthenticationFilter` del backend, cierra **DT-036**; `hotelService.js` deja de usar `axios` directo.
+- **HU #23 (calendario doble + reintento):**
+  - `BookingCard.jsx`, `BookingDay.jsx` y `BookingCard.module.css`: se reemplazaron los dos `DatePicker` separados por un selector de rango en `Popover` con **dos `DateCalendar` de MUI sincronizados** lado a lado en escritorio y **1 solo mes en mobile** (`useMediaQuery("(max-width: 720px)")`).
+  - Mantiene las fechas ocupadas en rojo, tachadas y deshabilitadas con leyenda inferior, previsualización en hover y bloqueo de cualquier rango que cruce fechas ocupadas.
+  - Carga `unavailable-dates` y `getUnits` con `Promise.allSettled`: avisa si falla cualquiera de los dos (o `getAvailableUnits`) en un `Alert` con botón **Reintentar** que incrementa `refreshKey`.
+- **HU #29 (confirmación al eliminar categoría):**
+  - `CategoryComponent.jsx`: el `ConfirmDialog` ahora detalla las consecuencias (listado, filtros de búsqueda, formulario de hoteles e imposibilidad de borrar si tiene alojamientos asociados) e informa cuántos alojamientos usan actualmente la categoría.
+- **Ubicación completa (5.9 y 5.10):**
+  - Nuevo `components/HotelDetail/HotelLocation.jsx` (+ `.module.css`) montado en `HotelDetailPage.jsx`, alimentado por `hotel.location` (`{ address, city, department, country }`) del backend, con enlace externo y mapa embebido de Google Maps. El encabezado del detalle también muestra la ubicación completa y hace scroll suave a `#ubicacion`.
+- `npm run build` OK · `npm run lint` bajó de 10 a **5** errores preexistentes (0 en los archivos tocados).

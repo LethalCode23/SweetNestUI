@@ -63,6 +63,8 @@ Definidas en `src/App.jsx`. La fuente de verdad es ese archivo; si agregas una r
 | `/dashboard/profiles/:profileId/permissions` | `PermissionsPage` | sesión válida |
 | `/dashboard/userProfile` | `UserProfilePage` | sesión válida |
 | `/dashboard/favorites` | `FavoritesPage` (`inPanel`) | `Mis favoritos` |
+| `/dashboard/my-reservations` | `MyReservationsPage` | `Mis reservas` |
+| `/dashboard/incoming-reservations` | `IncomingReservationsPage` | `Reservas recibidas` |
 
 > **Pendiente conocido:** `/dashboard` no tiene ruta `index`; entrar a esa URL pinta el shell con el `<Outlet />` vacío. Ver [DT-011](./DEUDA_TECNICA.md#abiertas).
 
@@ -132,6 +134,8 @@ Cada módulo tiene su archivo bajo `src/services/`. La base es `Environment.API_
 | :--- | :--- | :--- |
 | Auth | `AuthServices/AuthServices.jsx` | `POST /auth/login`, `POST /auth/register` |
 | Hoteles | `hotelServices/hotelService.js` | `GET /hotel/findByHotel`, `GET /hotel/findDetailById/{id}`, `GET /hotel/all`, `POST /hotel/save`, `PUT /hotel/update/{id}`, `DELETE /hotel/delete/{id}`, `POST /hotel-images/save`, `GET /hotel/suggestions?q=` (público, autocompletado), `GET /hotel/{id}/unavailable-dates?from=&to=` (público, `ApiResponse`; usa `axios` directo sin token, ver DT-036) |
+| Unidades e imágenes (en `hotelService.js`) | `hotelServices/hotelService.js` | `GET /hotel-unit/hotel/{id}`, `GET /hotel-unit/hotel/{id}/available`, `POST /hotel-unit`, `PUT /hotel-unit/{id}`, `DELETE /hotel-unit/{id}`, `DELETE /hotel-images/delete/{id}` |
+| Reservas | `reservationServices/reservationService.js` | `POST /reservations`, `GET /reservations/me`, `GET /reservations/incoming`, `PATCH /reservations/{id}/confirm`, `PATCH /reservations/{id}/cancel` (todas en `ApiResponse`; las listas son `Page`) |
 | Tipos de alojamiento | `hotelServices/typeHotelService.js` | `GET /hotel-types`, `GET /hotel-types/actives`, `GET /hotel-types/{id}`, `POST /hotel-types`, `PUT /hotel-types/{id}`, `DELETE /hotel-types/{id}` (respuestas en `ApiResponse`) |
 | Categorías | `categoryServices/categoryService.js` | `GET /category/all`, `POST /category/save`, `DELETE /category/delete/{id}` |
 | Ciudades | `cityServices/cityService.js` | `GET /city/all`, `POST /city/save`, `PUT /city/update/{id}`, `DELETE /city/delete/{id}` |

@@ -57,6 +57,7 @@ export const listing = {
   ],
 };
 
+/** Formato único de precios en toda la app (Sprint III · Fase 4): "$250.000 COP". */
 export function formatCOP(value) {
-  return `$${value.toLocaleString("es-CO")} COP`;
+  return `$${Number(value ?? 0).toLocaleString("es-CO")} COP`;
 }
