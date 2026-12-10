@@ -181,6 +181,10 @@ const ReservationConfirmationPage = () => {
                 <dd>{r.userEmail ?? user?.email}</dd>
               </div>
             </dl>
+            <p className={styles.emailNote}>
+              Te enviamos un correo a <strong>{r.userEmail ?? user?.email}</strong> con los detalles de tu reserva
+              y el contacto del alojamiento.
+            </p>
 
             <h2 className={`${styles.blockTitle} ${styles.blockTitleSpaced}`}>Notas para el anfitrión</h2>
             {hasNotes ? (

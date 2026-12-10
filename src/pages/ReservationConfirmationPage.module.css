@@ -262,6 +262,14 @@
   font-size: 17px;
 }
 
+.emailNote {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted-ink);
+  overflow-wrap: anywhere;
+}
+
 .rowTotal dt { color: var(--ink); font-weight: 700; }
 
 .rowStacked dd.comment {
