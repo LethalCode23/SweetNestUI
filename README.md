@@ -1,188 +1,250 @@
-# SweetNest — Hotel Booking System (Frontend)
+# 🏨 SweetNest: reservas de alojamiento (Frontend)
 
 ![Logo SweetNest](https://raw.githubusercontent.com/LethalCode23/SweetNestUI/main/src/assets/SweetNestLogo.ico)
 
-Frontend en **React** para **SweetNest**, un sistema de reservas de alojamiento. Aplicación cliente-servidor con catálogo público de hoteles, autenticación JWT y un panel administrativo con control de acceso basado en roles (RBAC). Consume la API REST del repositorio [SweetNestApp](https://github.com/LethalCode23/SweetNestApp).
+Aplicación web de **SweetNest** para buscar alojamientos por destino y fechas, ver su detalle, reservar una unidad y
+recibir la confirmación por correo. Los anfitriones gestionan las reservas de sus hoteles y el administrador gestiona
+el catálogo y los permisos desde un panel.
 
-## Acerca del proyecto
+> Backend (API REST, Spring Boot): [LethalCode23/SweetNestApp](https://github.com/LethalCode23/SweetNestApp)
+> Proyecto Final: Certified Professional Developer (Digital House).
 
-SweetNest es una herramienta que optimiza y agiliza el proceso de reservas para alojamiento con su interfaz intuitiva, donde el usuario podrá navegar en búsqueda de las mejores opciones para alojarse en su destino. Permite conectar a los usuarios con las mejores ofertas de alojamiento que están disponibles actualmente.
+---
 
-La solución consiste en una aplicación web de arquitectura cliente-servidor. Este repositorio contiene la capa cliente; el backend REST con autenticación JWT, RBAC y persistencia H2 vive en [SweetNestApp](https://github.com/LethalCode23/SweetNestApp).
+## 📑 Contenido
 
-### Propuesta de valor técnica
+- [🛠️ Tecnologías](#️-tecnologías)
+- [📦 Instalación local](#-instalación-local)
+- [⚙️ Configuración del frontend](#️-configuración-del-frontend)
+- [✨ Funcionalidades](#-funcionalidades)
+- [🔌 Endpoints que consume](#-endpoints-que-consume)
+- [🧪 Testing](#-testing)
+- [🚀 Deploy](#-deploy)
+- [💡 Decisiones técnicas](#-decisiones-técnicas)
+- [📁 Estructura del proyecto](#-estructura-del-proyecto)
 
-- **Escalabilidad:** separación de responsabilidades con arquitectura cliente-servidor, lo que facilita las actualizaciones futuras del frontend o del backend.
-- **Código limpio:** componentes modulares y una capa de services aislada para facilitar el mantenimiento a largo plazo.
-- **Seguridad:** rutas protegidas por guards y permisos evaluados por submódulo y acción (R/C/U/D) antes de renderizar cada vista del panel.
+---
 
-## Funcionalidades
+## 🛠️ Tecnologías
 
-### Área pública (sin sesión)
+| Tecnología | Versión | Uso |
+| --- | --- | --- |
+| React | 19.2 | Librería de UI |
+| Vite | 7.2 | Servidor de desarrollo y build |
+| React Router DOM | 6.30 | Rutas (`createBrowserRouter`) y rutas protegidas |
+| MUI (Material UI) | 7.3 | Componentes base (+ Emotion) |
+| MUI X Date Pickers + dayjs | 9.17 · 1.11 | Calendario de fechas con días ocupados |
+| Axios | 1.14 | Cliente HTTP con interceptor `Authorization: Bearer` |
+| React Hook Form + Yup | 7.72 · 1.7 | Formularios y validación |
+| lucide-react | 1.24 | Iconos |
+| ESLint | 9.39 | Análisis estático |
 
-| Funcionalidad | Ruta | Descripción |
-| :--- | :--- | :--- |
-| Home / catálogo | `/` | Cuadrícula de hoteles destacados con navegación al detalle. |
-| Búsqueda de hoteles | `/hoteles` | Listado con filtros y paginación (ciudad, criterios de búsqueda). |
-| Detalle de hotel | `/hoteles/:id` | Información, imágenes, políticas, reseñas, compartir en redes y calendario con fechas ocupadas. Para reservar una unidad hace falta sesión. |
-| Mis favoritos | `/favoritos` | Hoteles marcados con el corazón (requiere sesión y el submódulo `Mis favoritos`). |
-| Inicio de sesión | `/login` | Autenticación con JWT; carga los módulos del perfil. |
-| Registro | `/register` | Creación de cuenta de usuario. |
+**Backend** (repo aparte): Java 17 · Spring Boot 4.0.2 · JWT · H2. Ver
+[SweetNestApp](https://github.com/LethalCode23/SweetNestApp).
 
-### Panel administrativo `/dashboard` (requiere sesión + permisos)
+---
 
-| Módulo | Ruta | Submódulo RBAC |
-| :--- | :--- | :--- |
-| Hoteles | `/dashboard/hotels` | `Hoteles` |
-| Tipos de alojamiento | `/dashboard/type-hotels` | `Hoteles` (ver DT-005) |
-| Países | `/dashboard/countries` | `Países` |
-| Departamentos | `/dashboard/departments` | `Departamentos` |
-| Ciudades | `/dashboard/cities` | `Ciudades` |
-| Categorías | `/dashboard/categories` | `Categorías` |
-| Características | `/dashboard/features` | `Características` |
-| Usuarios | `/dashboard/users` | `Usuarios` |
-| Perfiles (roles) | `/dashboard/profiles` | `Perfiles` |
-| Permisos del perfil | `/dashboard/profiles/:profileId/permissions` | sesión válida |
-| Mi perfil | `/dashboard/userProfile` | sesión válida |
-| Mis favoritos | `/dashboard/favorites` | `Mis favoritos` |
+## 📦 Instalación local
 
-## Stack tecnológico
+### Requisitos previos
 
-| Capa | Tecnología |
-| :--- | :--- |
-| Librería | React 19 |
-| Build | Vite 7 |
-| Enrutamiento | React Router DOM 6 (`createBrowserRouter`) |
-| HTTP | Axios (interceptor `Authorization: Bearer`) |
-| Formularios | React Hook Form + Yup |
-| UI | MUI 7 + Emotion, lucide-react |
-| Estilos | CSS Modules + tokens `--sn-*` (`src/styles/tokens.css`, `admin-kit.css`) — ver [DESIGN.md](./DESIGN.md) |
-| Lint | ESLint 9 (`eslint.config.js`) |
-| Backend | Spring Boot → [SweetNestApp](https://github.com/LethalCode23/SweetNestApp) · [API.md](https://github.com/LethalCode23/SweetNestApp/blob/main/API.md) |
+- **Node.js 20.19+ o 22.12+** (lo exige Vite 7; verificar con `node -v`) y **npm**.
+- **Git**.
+- El **backend corriendo** en `http://localhost:8080` (ver
+  [instalación del backend](https://github.com/LethalCode23/SweetNestApp#-instalación-local)).
 
-## Requisitos previos
+### Pasos
 
-- **Node.js 22 o superior** — verifica con `node -v`
-- **npm** — verifica con `npm -v`
-- **Backend corriendo** en `http://localhost:8080` (ver [guía del backend](https://github.com/LethalCode23/SweetNestApp#guía-de-instalación-y-ejecución)); el frontend no funciona sin la API.
-
-## Guía de instalación y ejecución
-
-1. **Clonar el repositorio:**
+1. **Clonar el repositorio**
 
    ```bash
    git clone https://github.com/LethalCode23/SweetNestUI.git
    cd SweetNestUI
    ```
 
-2. **Instalar dependencias:**
+2. **Instalar las dependencias**
 
    ```bash
    npm install
    ```
 
-3. **Levantar el backend** (en otra terminal, ver requisitos previos):
+3. **(Opcional) Configurar las variables de entorno:** ver
+   [Configuración del frontend](#️-configuración-del-frontend). Sin `.env` se usa el backend local.
 
-   ```bash
-   cd ../SweetNestApp
-   ./mvnw.cmd spring-boot:run   # Windows — macOS/Linux: ./mvnw spring-boot:run
-   ```
-
-4. **Ejecutar el frontend:**
+4. **Levantar el servidor de desarrollo**
 
    ```bash
    npm run dev
    ```
 
-5. **Abrir** <http://localhost:5173>
+5. Abrir <http://localhost:5173>. Hay que usar este puerto, porque es el único origen que acepta el CORS del backend.
+
+**Usuarios de prueba** (los crea el backend al arrancar):
+
+| Email | Contraseña | Perfil |
+| --- | --- | --- |
+| `admin@sweetnest.com` | `Admin123` | Administrador |
+| `usuario@sweetnest.com` | `Usuario123` | Usuario (huésped) |
+| `anfitrion@sweetnest.com` | `Anfitrion123` | Usuario anfitrión de hoteles |
 
 ### Scripts disponibles
 
 | Comando | Descripción |
-| :--- | :--- |
-| `npm run dev` | Servidor de desarrollo Vite (puerto 5173). |
-| `npm run build` | Build de producción en `dist/`. |
-| `npm run preview` | Vista previa del build de producción. |
-| `npm run lint` | Análisis estático con ESLint. |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo (puerto 5173) |
+| `npm run build` | Build de producción en `dist/` |
+| `npm run preview` | Vista previa del build |
+| `npm run lint` | Análisis estático con ESLint |
 
-### Configuración de la API
+---
 
-La URL del backend se define en `src/Environments/Environment.js`:
+## ⚙️ Configuración del frontend
 
-```js
-export const Environment = {
-    production: false,
-    API_URL: 'http://localhost:8080/api',
-    API_URL_IMG: 'http://localhost:8080'
-};
-```
-
-- `API_URL` — base de las peticiones REST (las usa `src/services/api.js`).
-- `API_URL_IMG` — base para cargar imágenes de hoteles.
-
-> **CORS:** el backend solo acepta peticiones desde `http://localhost:5173`, el puerto de Vite en desarrollo.
-
-## Documentación
-
-| Documento | Contenido |
-| :--- | :--- |
-| [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md) | Capas, mapa de rutas, guards RBAC, `AuthContext` y capa de services. |
-| [DESIGN.md](./DESIGN.md) | Sistema de diseño del panel admin (tokens `--sn-*`, botones, badges, componentes `ui/`). |
-| [docs/BITACORA.md](./docs/BITACORA.md) | Registro cronológico de lo que se hace en cada sesión/fase. |
-| [docs/planes/](./docs/planes/README.md) | Planes por estado (pendientes, en curso, completados). |
-| [docs/DEUDA_TECNICA.md](./docs/DEUDA_TECNICA.md) | Bugs, atajos y pendientes (`DT-xxx`), abiertos y resueltos. |
-| [docs/README.md](./docs/README.md) | Índice completo de la documentación del frontend. |
-| [SweetNestApp · API.md](https://github.com/LethalCode23/SweetNestApp/blob/main/API.md) | Documentación de los 53 endpoints del backend con cURL. |
-
-## Estructura del proyecto
-
-```
-src/
-├── App.jsx            # Definición de rutas (createBrowserRouter)
-├── Environments/      # Environment.js — URL de la API
-├── Js/                # Constantes globales y roles
-├── Utils/             # Utilidades (permisos)
-├── components/        # Componentes (Hotel, User, Profile, layout/, PermissionsPage/)
-├── constants/         # MODULES y ACTIONS (R/C/U/D) del RBAC
-├── context/           # AuthContext (sesión + módulos), CardContext
-├── guards/            # ProtectedRoute (sesión y submódulos)
-├── pages/             # Páginas públicas y del dashboard
-├── services/          # Capa HTTP: api.js (axios) + *Services por módulo
-└── styles/            # globals.css (kit de estilos compartido)
-```
-
-Detalle de rutas, flujo de autenticación y services en [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md).
-
-## Pruebas
-
-### Frontend — Sprint 1
-
-Se diseñaron y ejecutaron pruebas basadas en las historias de usuario del Sprint 1. Las pruebas fueron realizadas de forma manual en el entorno de desarrollo, validando la persistencia de los datos en la base de datos en memoria y la correcta comunicación entre el frontend (React) y el backend (Spring Boot).
-
-| ID | Escenario de prueba | Resultado esperado | Estado |
-| :--- | :--- | :--- | :--- |
-| **TC-01** | Persistencia del Header al hacer scroll. | El header permanece fijo en la parte superior. | ✅ Pass |
-| **TC-02** | Visualización en dispositivos móviles. | Diseño 100% responsivo sin errores visuales. | ✅ Pass |
-| **TC-03** | Registro de producto con nombre duplicado. | El sistema muestra alerta de error y bloquea el registro. | ✅ Pass |
-| **TC-04** | Aleatoriedad del catálogo en el Home. | Los productos cambian de orden al recargar y no se repiten. | ✅ Pass |
-
-> El plan de pruebas del backend (27 casos, cURL) está en [PLAN_DE_PRUEBAS.md](https://github.com/LethalCode23/SweetNestApp/blob/main/PLAN_DE_PRUEBAS.md).
-
-### Verificación de calidad
+Las URLs del backend se leen de variables **`VITE_*`**, en `src/Environments/Environment.js`. La plantilla está en
+**[`.env.example`](./.env.example)**:
 
 ```bash
-npm run lint    # ESLint — baseline: 10 problemas preexistentes (8 errors, 2 warnings; 2026-11-16)
-npm run build   # Build de producción
+cp .env.example .env    # en Windows: copy .env.example .env
 ```
 
-## Diseño
+| Variable | Para qué sirve | Valor por defecto |
+| --- | --- | --- |
+| `VITE_API_URL` | Base de la API REST (la usa `src/services/api.js`) | `http://localhost:8080/api` |
+| `VITE_API_URL_IMG` | Base para cargar las imágenes de hoteles | `http://localhost:8080` |
 
-### Logotipo
+> Si cambias el `.env`, reinicia `npm run dev`: Vite lee las variables solo al arrancar. `.env` está en `.gitignore`.
 
-![Logo SweetNest](https://raw.githubusercontent.com/LethalCode23/SweetNestUI/main/src/assets/SweetNestLogo.ico)
+---
 
-### Paleta de colores
+## ✨ Funcionalidades
+
+### Público (sin sesión)
+
+| Funcionalidad | Ruta | Descripción |
+| --- | --- | --- |
+| Home | `/` | Buscador (destino con autocompletado y fechas) y cuadrícula de hoteles |
+| Búsqueda | `/hoteles` | Resultados con filtros (destino, fechas, categorías, precio) y paginación |
+| Detalle de hotel | `/hoteles/:id` | Galería, características, políticas, ubicación, reseñas, compartir en redes y calendario con fechas ocupadas |
+| Login / Registro | `/login`, `/register` | JWT. Al registrarse llega un correo de bienvenida |
+
+### Usuario con sesión
+
+| Funcionalidad | Ruta | Descripción |
+| --- | --- | --- |
+| Reservar | `/hoteles/:id` (card de reserva) | Elegir fechas, unidad libre y huéspedes; revisar los datos y agregar hora de llegada y comentarios. Si no hay sesión, pasa por el login y vuelve con todo elegido |
+| Confirmación | `/reservas/:id/confirmacion` | Resumen de la reserva y aviso de que **se envió el correo de confirmación** |
+| Mis reservas | `/dashboard/my-reservations` | Filtros por estado y fecha, cancelar e historial de cada reserva |
+| Favoritos | `/favoritos` | Hoteles marcados con el corazón |
+| Valorar | detalle del hotel | Puntuación y comentario después de una estadía terminada |
+
+### Anfitrión y administrador (`/dashboard`, según los permisos del perfil)
+
+| Módulo | Ruta |
+| --- | --- |
+| Reservas recibidas (confirmar) | `/dashboard/incoming-reservations` |
+| Hoteles (+ unidades, imágenes, políticas, características) | `/dashboard/hotels` |
+| Tipos de alojamiento | `/dashboard/type-hotels` |
+| Países / Departamentos / Ciudades | `/dashboard/countries`, `/departments`, `/cities` |
+| Categorías / Características | `/dashboard/categories`, `/features` |
+| Usuarios (incluye marcar anfitrión) | `/dashboard/users` |
+| Perfiles y permisos (RBAC) | `/dashboard/profiles`, `/dashboard/profiles/:profileId/permissions` |
+
+El menú del panel se arma según los permisos del perfil: módulo → submódulo → acción R/C/U/D.
+
+---
+
+## 🔌 Endpoints que consume
+
+El front consume la API de [SweetNestApp](https://github.com/LethalCode23/SweetNestApp). Los principales, con su
+columna de autenticación, están en la
+[tabla de endpoints del backend](https://github.com/LethalCode23/SweetNestApp#-endpoints-principales).
+
+Cada módulo tiene su service en `src/services/<modulo>Services/`. Los más usados:
+
+| Service | Endpoints |
+| --- | --- |
+| `AuthServices` | `POST /auth/login`, `POST /auth/register` |
+| `hotelServices` | `GET /hotel/findByHotel`, `GET /hotel/findDetailById/{id}`, `GET /hotel/suggestions` |
+| `reservationServices` | `POST /reservations`, `GET /reservations/me`, `GET /reservations/{id}`, `PATCH /{id}/confirm` · `/cancel` |
+| `favoriteServices` · `reviewServices` | `/favorites`, `/reviews/hotel/{hotSec}` |
+
+La tabla completa de services está en [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md).
+
+---
+
+## 🧪 Testing
+
+```bash
+npm run lint    # ESLint
+npm run build   # build de producción: falla si hay errores de compilación
+```
+
+- Cada cambio se verifica con **build + lint**.
+- El front **no tiene tests automatizados propios** (no hay Vitest ni Jest). La lógica de negocio se prueba en el
+  backend con 239 tests de integración y unitarios (ver
+  [Testing del backend](https://github.com/LethalCode23/SweetNestApp#-testing)).
+- **Pruebas manuales por historia de usuario**, en el entorno local con el backend corriendo:
+
+| ID | Escenario | Resultado esperado | Estado |
+| --- | --- | --- | --- |
+| TC-01 | Header al hacer scroll | Queda fijo arriba | ✅ Pass |
+| TC-02 | Vista en celular | Diseño responsivo sin errores | ✅ Pass |
+| TC-03 | Registrar un producto con nombre duplicado | Alerta de error y no se guarda | ✅ Pass |
+| TC-04 | Catálogo del home | Orden aleatorio sin repetidos | ✅ Pass |
+
+Plan de pruebas manuales del backend:
+[PLAN_DE_PRUEBAS.md](https://github.com/LethalCode23/SweetNestApp/blob/main/PLAN_DE_PRUEBAS.md).
+
+---
+
+## 🚀 Deploy
+
+El proyecto **no está desplegado**: se ejecuta en local siguiendo la [instalación](#-instalación-local). Para
+desplegarlo (por ejemplo en Vercel o Netlify) bastaría con definir `VITE_API_URL` y `VITE_API_URL_IMG` apuntando al
+backend publicado.
+
+---
+
+## 💡 Decisiones técnicas
+
+- **Capas:** `pages/` → `components/` → `services/` → `services/api.js` (axios + token) → `Environment.js`. Ningún
+  componente llama a axios directamente.
+- **Seguridad en el cliente:** `ProtectedRoute` exige sesión y el submódulo correspondiente, y `AuthContext` expone
+  `hasSubmodulePermission` y `hasActionPermission` para mostrar u ocultar acciones. El backend vuelve a validar todo.
+- **Mensajes de error claros:** se muestra el `message` que devuelve el backend, con mensajes propios para los códigos
+  de negocio (por ejemplo, "la unidad ya está reservada en esas fechas").
+- **Reserva sin perder datos:** sin sesión, lo elegido se guarda en `sessionStorage` y se recupera después del login.
+- **Estilos:** CSS Modules por componente y un sistema de diseño con tokens `--sn-*` para el panel (ver
+  [DESIGN.md](./DESIGN.md)).
+- **Configuración por entorno:** las URLs del backend vienen de variables `VITE_*`.
+
+Más documentación: [docs/ARQUITECTURA.md](./docs/ARQUITECTURA.md) · [DESIGN.md](./DESIGN.md) ·
+[docs/BITACORA.md](./docs/BITACORA.md) · [docs/DEUDA_TECNICA.md](./docs/DEUDA_TECNICA.md).
+
+---
+
+## 📁 Estructura del proyecto
+
+```text
+src/
+├── App.jsx            # Rutas (createBrowserRouter)
+├── Environments/      # Environment.js: URLs de la API (variables VITE_*)
+├── components/        # Componentes por módulo (Hotel, HotelDetail, Reservations, User, ui/, layout/…)
+├── constants/         # MODULES y ACTIONS (R/C/U/D) del RBAC, formatos
+├── context/           # AuthContext (sesión + permisos), FavoritesContext
+├── guards/            # ProtectedRoute
+├── hooks/             # Hooks reutilizables (useFavoriteToggle)
+├── pages/             # Páginas públicas y del panel
+├── services/          # api.js (axios) + un service por módulo
+├── styles/            # tokens.css, admin-kit.css, globales
+├── Js/ · Utils/       # Constantes y utilidades de permisos
+└── assets/            # Logo e imágenes
+```
+
+---
+
+## 🎨 Diseño
+
+Paleta de colores:
 
 ![Paleta de Colores](https://raw.githubusercontent.com/LethalCode23/SweetNestUI/main/src/assets/PaletadeColores.png)
-
-El sistema de diseño del panel administrativo (tokens, tipografía, componentes) está documentado en [DESIGN.md](./DESIGN.md).

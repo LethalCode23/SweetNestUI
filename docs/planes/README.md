@@ -11,12 +11,12 @@ Backend: `../../SweetNestApp/docs/planes/README.md`.
 
 Al terminar un plan: `git mv` a `completados/`, actualizar esta tabla y anotar en `docs/BITACORA.md`.
 
-## Índice (actualizado 2026-11-16)
+## Índice (actualizado 2026-12-09)
 
 ### En curso
 | Plan | Qué falta |
 |---|---|
-| [`reservas-frontend.md`](en-curso/reservas-frontend.md) | **D ✅ (reservar desde el detalle, 2026-11-16; falta revisión visual).** A y B a medias; E se puede hacer ya; C espera la Fase 4 del backend |
+| [`reservas-frontend.md`](en-curso/reservas-frontend.md) | **D y E ✅** (2026-12-08/09; falta revisión visual). Pendientes: selector de anfitrión (B), vista admin de reservas (E). A a medias; C espera la Fase 4 del backend |
 | [`rediseno-panel-admin.md`](en-curso/rediseno-panel-admin.md) | Fase 5 ✅ (2026-11-16). Falta la Fase 6: revisión visual de todo el panel |
 | [`politicas-producto.md`](en-curso/politicas-producto.md) | HU #26: revisión visual (commit ya hecho) |
 | [`resenas.md`](en-curso/resenas.md) | HU #28: revisión visual (commit ya hecho) |

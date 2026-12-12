@@ -598,3 +598,22 @@ Plan: [`planes/en-curso/compartir-redes.md`](./planes/en-curso/compartir-redes.m
 - **Footer:** "Mis reservas" (`/reservas`) y "Mi cuenta" (`/cuenta`) llevaban a 404. Ahora son `Link` a `/dashboard/my-reservations` y `/dashboard/userProfile`. "Ofertas" queda anotada como **DT-048**.
 - Deuda nueva: **DT-047**, retención de `reservation_history` (se define después).
 - `npm run build` OK · `npm run lint` = 5 (baseline).
+
+---
+
+## 2026-12-09: Correo de confirmación de reserva
+
+- **Backend:** al crear una reserva, el backend envía solo un correo HTML responsive al email del usuario. Lleva el hotel y la unidad, las fechas, el número y la fecha y hora de la reserva, el total y el contacto del anfitrión (o el de SweetNest si el hotel no tiene). El envío es después del commit y `@Async`. Detalle en la bitácora del back y en `SweetNestApp/docs/planes/en-curso/correo-reserva.md`.
+- **`pages/ReservationConfirmationPage.jsx`** (+ `.module.css`, clase `.emailNote`): debajo de los datos del huésped aparece "Te enviamos un correo a **{email}** con los detalles de tu reserva y el contacto del alojamiento".
+- El front no llama a ningún endpoint de correo: `/api/emails/**` es solo admin y el envío sale del backend.
+- Commit `43fda1c`. `npm run build` OK · `npm run lint` = 5 (baseline).
+
+---
+
+## 2026-12-09: Entrega final, README según la guía de DH y `VITE_*`
+
+- `src/Environments/Environment.js` lee `VITE_API_URL` y `VITE_API_URL_IMG`. Si no están definidas, usa el backend
+  local. `.env.example` es nuevo y `.env` está en `.gitignore`.
+- README reescrito con la estructura de la guía: tecnologías con versiones, instalación, configuración, funcionalidades,
+  endpoints que consume, testing, deploy (solo local) y decisiones técnicas.
+- `npm run build` OK · `npm run lint` = 5 (baseline).

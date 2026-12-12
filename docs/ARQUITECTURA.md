@@ -100,7 +100,7 @@ Definidas en `src/App.jsx`. La fuente de verdad es ese archivo; si agregas una r
 
 | Constante | Valores |
 | :--- | :--- |
-| `MODULES` | `Hoteles`, `Tipos`, `Países`, `Departamentos`, `Ciudades`, `Categorías`, `Usuarios`, `Perfiles`, `Características`, `Mi Perfil`, `Mis favoritos` |
+| `MODULES` | `Hoteles`, `Tipos`, `Países`, `Departamentos`, `Ciudades`, `Categorías`, `Usuarios`, `Perfiles`, `Características`, `Mi Perfil`, `Mis favoritos`, `Mis reservas`, `Reservas recibidas` |
 | `ACTIONS` | `LIST: "R"`, `CREATE: "C"`, `UPDATE: "U"`, `DELETE: "D"` |
 
 ### Guard — `src/guards/ProtectedRoute.jsx`

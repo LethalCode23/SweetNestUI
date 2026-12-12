@@ -21,7 +21,7 @@ npm run build
 npm run lint
 ```
 Verificación de cualquier cambio = `npm run build` + `npm run lint`.
-Baseline de lint: **10 problemas preexistentes** (2026-11-16; antes 13); no subir ese número.
+Baseline de lint: **5 problemas preexistentes** (2026-12-08; antes 10); no subir ese número.
 Catálogos del panel: seguir la "Receta de una página de catálogo" de `DESIGN.md` (`DataTable` + `useConfirmDelete`
 + `FormDrawer` para crear/editar).
 
@@ -62,6 +62,8 @@ Vienen del backend; acá solo las que impactan al cliente.
    con `uniPrice = hotCost`. Las unidades se administran con el drawer `HotelUnitsDrawer` ("Unidades" en Hoteles).
    Precios: siempre `formatCOP` de `constants/listingData.js`.
 5. Confirmar reserva: admin o anfitrión del hotel. Cancelar: dueño de la reserva o admin.
+   Al crear una reserva el **backend** envía el correo de confirmación; el front no llama a ningún endpoint de correo,
+   solo lo avisa en `ReservationConfirmationPage`.
 6. Rutas del backend en singular (`/api/hotel/...`); no asumir plural.  (Excepción ya existente: `/api/reservations`, `/api/favorites`.)
 7. Favoritos exigen sesión: sin `user`, el corazón manda a `/login` con `state.from` y el login vuelve ahí.
    Estado global en `context/FavoritesContext.jsx`; botones con `hooks/useFavoriteToggle.js`.

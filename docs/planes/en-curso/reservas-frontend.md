@@ -9,10 +9,10 @@ Las reglas de negocio no se repiten acá: están en `CLAUDE.md` (de este repo y 
 | Bloque | Estado | Contenido | Depende del backend |
 |---|---|---|---|
 | A | ⏳ en curso | CRUD de tipos de alojamiento + filtro de fechas en la búsqueda | Fase 1 ✅ |
-| B | ⏳ | Formulario de hotel con `typeId` ✅, `hotConfirmReq` y `hostId` | Fase 1 ✅ · Fase 2A ✅ |
+| B | ⏳ | Formulario de hotel con `typeId` ✅, `hotConfirmReq` ✅ y marca `host` ✅. Falta el selector de anfitrión (`hostId`) | Fase 1 ✅ · Fase 2A ✅ |
 | C | ⬜ | Bloque de búsqueda del home | Fase 4 ⬜ |
-| D | ✅ 2026-11-16 (falta revisión visual) | Reservar desde el `BookingCard`: unidades libres, huéspedes, precio real, login y regreso, confirmación | Fase 2B ✅ · Fase 5 (unidades libres) ✅ |
-| E | ⬜ | Mis reservas, bandeja del anfitrión, confirmar / cancelar | Fase 1 ✅ · Fase 2A ✅ |
+| D | ✅ 2026-12-09 (falta revisión visual) | Reservar desde el `BookingCard`: unidades libres, huéspedes, precio real, login y regreso; datos opcionales, página de confirmación y aviso de correo | Fase 2B ✅ · Fase 5 (unidades libres) ✅ |
+| E | ✅ 2026-12-08 (falta vista admin) | Mis reservas con cancelar e historial, bandeja del anfitrión con confirmar | Fase 1 ✅ · Fase 2A ✅ |
 
 Detalle de lo hecho en cada bloque → `docs/BITACORA.md`.
 
@@ -32,10 +32,10 @@ Detalle de lo hecho en cada bloque → `docs/BITACORA.md`.
 ## Bloque B — Formulario de hotel
 
 - [x] Selector de tipo poblado con `getActives()`; `typeId` obligatorio al crear (2026-10-31, rediseño Fase 4)
-- [ ] Toggle `hotConfirmReq` (`'S'` requiere confirmación / `'N'` inmediata)
+- [x] Toggle `hotConfirmReq` (`'S'` requiere confirmación / `'N'` inmediata): `Switch` en `HotelForm` (Sprint III Fase 4)
 - [ ] Selector de anfitrión (`hostId`) solo con usuarios `host='S'`; mostrar `409/1020`
-- [ ] Editar hotel precarga `typeId`, `confirmReq` y `hostId` desde `findDetailById`
-- [ ] Marca `host` editable en Usuarios solo para admin (`403/1018` si no)
+- [x] Editar hotel precarga `typeId` y `confirmReq`; `hostId` se conserva al guardar (el form no lo edita)
+- [x] Marca `host` editable en Usuarios solo para admin (`403/1018` si no): columna `host` en `UsersPage`
 
 ## Bloque C — Búsqueda del home
 
@@ -57,14 +57,17 @@ Detalle de lo hecho en cada bloque → `docs/BITACORA.md`.
 - [x] Sin sesión → borrador en `sessionStorage` (`sn.pendingBooking.{hotSec}`), login y regreso con todo elegido
 - [x] Mensajes para `1011` (recarga la disponibilidad), `1013`, `1014`, `1015`
 - [x] Precio real (`uniPrice` × noches); se quitaron los valores falsos de `listingData` (descuento, limpieza, servicio)
+- [x] HU #30 validación de fechas y HU #31 revisión de detalles antes de reservar (2026-12-08)
+- [x] Datos opcionales (hora de llegada, comentarios) y página `/reservas/:id/confirmacion` (2026-12-08)
+- [x] Aviso "Te enviamos un correo…" en la confirmación; el correo lo envía el backend (2026-12-09)
 - [ ] Revisión visual en el navegador (ver BITACORA 2026-11-16)
 
 ## Bloque E — Gestión de reservas
 
-- [ ] "Mis reservas" (`GET /api/reservations/me?status=`) con cancelar (`PATCH /{id}/cancel`)
-- [ ] Bandeja del anfitrión (`GET /api/reservations/incoming`) con confirmar
+- [x] "Mis reservas" (`GET /api/reservations/me?status=`) con cancelar (`PATCH /{id}/cancel`) e historial (2026-12-08)
+- [x] Bandeja del anfitrión (`GET /api/reservations/incoming`) con confirmar
 - [ ] Vista admin (`GET /api/reservations?status=`) con confirmar / cancelar
-- [ ] Rutas + submódulos en `App.jsx` / `modules.js` y en `docs/ARQUITECTURA.md`
+- [x] Rutas + submódulos en `App.jsx` / `modules.js` y en `docs/ARQUITECTURA.md`
 
 ---
 
